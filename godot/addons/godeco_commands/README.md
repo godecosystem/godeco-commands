@@ -383,7 +383,9 @@ func _ready() -> void:
 ```
 
 The first `previous()` saves the current draft; `next()` restores entries and the draft.
-Blank entries are ignored, duplicates are retained, zero disables storage, and negative limits report an error.
+Blank entries are ignored, zero disables storage, and negative limits report an error.
+By default, adding a repeated command moves it to the newest position rather than retaining duplicates.
+Pass `true` for the `allow_duplicates` constructor argument, as in `GodecoCommandHistory.new(100, true)`, to retain duplicates.
 
 ## Migration notes
 

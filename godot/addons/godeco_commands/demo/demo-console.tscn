@@ -3,11 +3,11 @@
 [ext_resource type="Script" uid="uid://deqbeu1uc6vpu" path="res://addons/godeco_commands/demo/demo-console.gd" id="1"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_drrcy"]
-bg_color = Color(0.15170373, 0.15170373, 0.16409835, 1)
+bg_color = Color(0.09411765, 0.09411765, 0.105882354, 1)
 border_color = Color(0.24705882, 0.24705882, 0.27450982, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_caxnt"]
-bg_color = Color(0.09411765, 0.09411765, 0.105882354, 1)
+bg_color = Color(0.03529412, 0.03529412, 0.043137256, 1)
 border_width_top = 1
 border_width_bottom = 1
 border_color = Color(0.24705882, 0.24705882, 0.27450982, 1)
@@ -19,12 +19,30 @@ content_margin_right = 8.0
 content_margin_bottom = 4.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_kvbvn"]
-bg_color = Color(0.15294118, 0.15294118, 0.16470589, 1)
+bg_color = Color(0.09411765, 0.09411765, 0.105882354, 1)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.24705882, 0.24705882, 0.27450982, 1)
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_g3t52"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xcanl"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.15294118, 0.15294118, 0.16470589, 1)
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_nd6ho"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_srjjl"]
+bg_color = Color(0.15294118, 0.15294118, 0.16470589, 1)
 
 [node name="DemoConsole" type="PanelContainer" unique_id=602808323]
 anchors_preset = 10
@@ -33,6 +51,9 @@ offset_bottom = 255.0
 grow_horizontal = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_drrcy")
 script = ExtResource("1")
+context_id = null
+global_context = null
+input_key_name = null
 
 [node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=303529780]
 layout_mode = 2
@@ -89,7 +110,7 @@ custom_maximum_size = Vector2(256, 256)
 layout_mode = 1
 offset_top = 32.0
 offset_right = 116.0
-offset_bottom = 143.0
+offset_bottom = 73.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_kvbvn")
 horizontal_scroll_mode = 5
 vertical_scroll_mode = 5
@@ -106,21 +127,28 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 0
 size_flags_vertical = 0
+theme_override_constants/separation = 0
 
-[node name="Button" type="Button" parent="VBoxContainer/EditPanelContainer/HBoxContainer/LineEdit/SuggestionsPanel/MarginContainer/SuggestionsVBox" unique_id=1618926849]
+[node name="SuggestionButton" type="Button" parent="VBoxContainer/EditPanelContainer/HBoxContainer/LineEdit/SuggestionsPanel/MarginContainer/SuggestionsVBox" unique_id=1618926849]
+unique_name_in_owner = true
 layout_mode = 2
+theme_override_colors/font_color = Color(0.83137256, 0.83137256, 0.84705883, 1)
+theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_styles/normal = SubResource("StyleBoxEmpty_g3t52")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_xcanl")
+theme_override_styles/hover = SubResource("StyleBoxFlat_xcanl")
+theme_override_styles/focus = SubResource("StyleBoxFlat_xcanl")
 text = "Suggestion 1"
-
-[node name="Button2" type="Button" parent="VBoxContainer/EditPanelContainer/HBoxContainer/LineEdit/SuggestionsPanel/MarginContainer/SuggestionsVBox" unique_id=1163136139]
-layout_mode = 2
-text = "Suggestion 1"
-
-[node name="Button3" type="Button" parent="VBoxContainer/EditPanelContainer/HBoxContainer/LineEdit/SuggestionsPanel/MarginContainer/SuggestionsVBox" unique_id=173930481]
-layout_mode = 2
-text = "Suggestion 1"
+alignment = 0
 
 [node name="ClearButton" type="Button" parent="VBoxContainer/EditPanelContainer/HBoxContainer" unique_id=1816263328]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(32, 32)
 layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_nd6ho")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_srjjl")
+theme_override_styles/hover = SubResource("StyleBoxFlat_srjjl")
+theme_override_styles/focus = SubResource("StyleBoxFlat_srjjl")
 text = "x"

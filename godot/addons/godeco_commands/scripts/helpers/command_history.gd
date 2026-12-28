@@ -5,21 +5,24 @@ extends RefCounted
 ## Create an instance per input, add submitted commands, and use previous/next for navigation.
 
 var _max_entries: int = 0
+var _allow_duplicates: bool = false
 var _entries: PackedStringArray = []
 var _position: int = -1
 var _draft: String = ""
 
 
 ## Creates a history with a nonnegative limit. Zero disables storage.
-func _init(max_entries: int = 100) -> void:
+## Repeated commands replace their older entry unless allow_duplicates is true.
+func _init(max_entries: int = 100, allow_duplicates: bool = false) -> void:
 	if max_entries < 0:
 		push_error("Godeco Commands: history limit cannot be negative.")
 		return
 	_max_entries = max_entries
+	_allow_duplicates = allow_duplicates
 
 
 ## Records a nonblank command and returns navigation to the current input.
-## Commands are stored exactly as supplied, including duplicates.
+## Commands are stored exactly as supplied.
 func add(text: String) -> void:
 	if text.strip_edges().is_empty():
 		return
@@ -27,6 +30,10 @@ func add(text: String) -> void:
 	_draft = ""
 	if _max_entries == 0:
 		return
+	if not _allow_duplicates:
+		var existing_index: int = _entries.find(text)
+		if existing_index != -1:
+			_entries.remove_at(existing_index)
 	_entries.append(text)
 	if _entries.size() > _max_entries:
 		_entries.remove_at(0)

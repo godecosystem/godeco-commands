@@ -503,8 +503,43 @@ func _check_demo_console() -> void:
 	_check(escaped_header.get_parsed_text() == "$ [b]unknown", "demo renders submitted brackets literally")
 	var bar: VScrollBar = scroll.get_v_scroll_bar()
 	_check(bar.max_value > bar.page and is_equal_approx(bar.value, bar.max_value - bar.page), "demo scrolls to the latest output")
+	scroll.scroll_vertical = int((bar.max_value - bar.page) / 2.0)
+	var reading_position: int = scroll.scroll_vertical
+	input.text_submitted.emit("unknown_while_reading")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(scroll.scroll_vertical == reading_position, "new output preserves a scrolled-up position")
+	scroll.scroll_vertical = int(bar.max_value)
+	input.text_submitted.emit("unknown_at_bottom")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(is_equal_approx(bar.value, bar.max_value - bar.page), "returning to the bottom resumes following output")
+	var previous_max: float = bar.max_value
+	demo.call("_append_line", "Output added independently of a command")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(bar.max_value > previous_max and is_equal_approx(bar.value, bar.max_value - bar.page), "scrollbar changes follow independently added output")
+	input.text_submitted.emit("unknown_before_scrolling_up")
+	scroll.scroll_vertical = 0
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(scroll.scroll_vertical == 0, "scrolling up before layout finishes cancels following output")
 	input.text_submitted.emit("clear")
 	_check(lines.get_child_count() == 0, "demo handles clear locally")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	for index: int in 20:
+		input.text_submitted.emit("after_clear_%d" % index)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(bar.max_value > bar.page and is_equal_approx(bar.value, bar.max_value - bar.page), "clearing scrolled-up output resumes following new output")
+	input.text_submitted.emit("clear")
 	input.text = "draft"
 	var up: InputEventKey = InputEventKey.new()
 	up.keycode = KEY_UP
@@ -563,9 +598,33 @@ func _check_history() -> void:
 	history.add("  submitted  ")
 	_check(history.previous("another draft") == "  submitted  ", "submission resets navigation and preserves text")
 	history.add("  submitted  ")
-	_check(history.previous("") == "  submitted  " and history.previous("") == "  submitted  ", "repeated commands remain in history")
+	_check(history.previous("") == "  submitted  " and history.previous("") == "third", "repeating the newest command does not evict other entries")
 	history.clear()
 	_check(history.previous("draft after clear") == "draft after clear", "clearing history resets navigation")
+	history.add("test")
+	history.add("testing")
+	history.add("test")
+	_check(history.previous("draft") == "test", "repeated command becomes the newest entry")
+	_check(history.previous("test") == "testing", "repeating an older command preserves other entries")
+	_check(history.previous("testing") == "testing", "repeated command has no older duplicate")
+	_check(history.next("testing") == "test" and history.next("test") == "draft", "deduplicated history restores the draft")
+	var duplicates: GodecoCommandHistory = GodecoCommandHistory.new(3, true)
+	duplicates.add("test")
+	duplicates.add("testing")
+	duplicates.add("test")
+	_check(
+		duplicates.previous("") == "test"
+		and duplicates.previous("") == "testing"
+		and duplicates.previous("") == "test",
+		"allowing duplicates retains repeated commands",
+	)
+	duplicates.add("other")
+	_check(
+		duplicates.previous("") == "other"
+		and duplicates.previous("") == "test"
+		and duplicates.previous("") == "testing",
+		"history with duplicates still respects its limit",
+	)
 	var disabled: GodecoCommandHistory = GodecoCommandHistory.new(0)
 	disabled.add("command")
 	_check(disabled.previous("draft") == "draft", "zero history limit disables storage")

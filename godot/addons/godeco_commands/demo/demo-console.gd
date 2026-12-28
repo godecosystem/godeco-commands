@@ -7,6 +7,7 @@ extends PanelContainer
 @onready var _clear_button: Button = %ClearButton
 @onready var _suggestion_panel: ScrollContainer = %SuggestionsPanel
 @onready var _suggestions_box: VBoxContainer = %SuggestionsVBox
+@onready var _suggestion_button: Button = %SuggestionButton.duplicate()
 
 @export var context_id: StringName = &"console"
 @export var context_config: GodecoCommandsConfig
@@ -18,10 +19,12 @@ var _context: GodecoCommander
 var _history: GodecoCommandHistory = GodecoCommandHistory.new()
 var _cursor_position: int = -1
 var _cursor_text: String = ""
+var _follow_output: bool = true
 
 
 func _ready() -> void:
 	hide()
+
 	if not InputMap.has_action(input_key_name):
 		push_warning("Godeco Commands demo: input action '%s' is not configured; the console cannot be toggled with it." % input_key_name)
 
@@ -48,6 +51,9 @@ func _ready() -> void:
 	_input_line.text_changed.connect(_on_text_changed)
 	_input_line.gui_input.connect(_on_input_line_gui_input)
 	_clear_button.pressed.connect(_clear_input)
+	var output_bar: VScrollBar = _output_scroll.get_v_scroll_bar()
+	output_bar.changed.connect(_scroll_to_bottom)
+	output_bar.value_changed.connect(_on_output_scroll_value_changed)
 	_clear_input()
 
 func _input(event: InputEvent) -> void:
@@ -68,12 +74,12 @@ func _set_suggestions(suggestions: PackedStringArray) -> void:
 		child.queue_free()
 
 	for suggestion: String in suggestions:
-		var button: Button = Button.new()
+		var button: Button = _suggestion_button.duplicate()
 		button.text = suggestion
 		button.pressed.connect(_on_suggestion_pressed.bind(suggestion))
 		_suggestions_box.add_child(button)
 
-	_suggestion_panel.reset_size()
+	_suggestion_panel.reset_size.call_deferred()
 
 func _clear_console(_invocation: GodecoCommandCall = null) -> void:
 	for child: Control in _output_lines.get_children():
@@ -109,7 +115,6 @@ func _update_cursor_position() -> void:
 	_suggestion_panel.position.x = caret_position.x
 
 	_suggestion_panel.show()
-
 
 func _on_text_changed(_text: String) -> void:
 	_update_cursor_position.call_deferred()
@@ -185,7 +190,6 @@ func _on_text_submitted(text: String) -> void:
 		if result.format == GodecoCommandResult.Format.PLAIN_TEXT:
 			output = output.replace("[", "[lb]")
 		_append_line(output, not result.is_ok())
-	_scroll_to_bottom()
 
 
 func _append_line(bbcode: String, is_error: bool = false) -> void:
@@ -202,10 +206,16 @@ func _append_line(bbcode: String, is_error: bool = false) -> void:
 
 
 func _scroll_to_bottom() -> void:
-	await get_tree().process_frame
-	await get_tree().process_frame
-	if is_inside_tree():
-		_output_scroll.scroll_vertical = int(_output_scroll.get_v_scroll_bar().max_value)
+	var bar: VScrollBar = _output_scroll.get_v_scroll_bar()
+	if _follow_output:
+		bar.value = bar.max_value
+	elif is_equal_approx(bar.value, maxf(bar.min_value, bar.max_value - bar.page)):
+		_follow_output = true
+
+
+func _on_output_scroll_value_changed(value: float) -> void:
+	var bar: VScrollBar = _output_scroll.get_v_scroll_bar()
+	_follow_output = is_equal_approx(value, maxf(bar.min_value, bar.max_value - bar.page))
 
 func get_line_edit_caret_pos() -> Vector2:
 	var font: Font = _input_line.get_theme_font("font")
