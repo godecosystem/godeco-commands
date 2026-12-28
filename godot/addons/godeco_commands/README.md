@@ -354,6 +354,8 @@ Providers should not rely on implicit rich-text rendering.
 The demo uses a global context by default; disable `global_context` for a local context.
 To share a context, create it before the demo enters the tree. An existing context takes precedence over `context_config`.
 The demo removes its own registered `clear` command when it exits.
+Define an Input Map action named `console`, or set `input_key_name` to another action, to toggle its visibility.
+If the action is missing, the demo reports a warning and can still be shown manually.
 This example uses a `GodecoCommandsConfig` resource saved at `res://godeco_commands.config.tres`:
 
 ```gdscript title="demo/demo-console.tscn"

@@ -21,7 +21,7 @@ func _initialize() -> void:
 	], output, true)
 	var text: String = "\n".join(output)
 	print(text)
-	if exit_code != 0 or not text.contains(SUCCESS_MARKER):
+	if exit_code != 0 or not text.contains(SUCCESS_MARKER) or text.contains("ERROR: The InputMap action"):
 		push_error("Godeco Commands probe failed (exit code %d)." % exit_code)
 		quit(1)
 		return

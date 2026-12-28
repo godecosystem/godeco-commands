@@ -22,6 +22,8 @@ var _cursor_text: String = ""
 
 func _ready() -> void:
 	hide()
+	if not InputMap.has_action(input_key_name):
+		push_warning("Godeco Commands demo: input action '%s' is not configured; the console cannot be toggled with it." % input_key_name)
 
 	if global_context:
 		_context = GodecoCommander.get_global(context_id)
@@ -49,7 +51,7 @@ func _ready() -> void:
 	_clear_input()
 
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed(input_key_name):
+	if InputMap.has_action(input_key_name) and event.is_action_pressed(input_key_name):
 		visible = !visible
 		if visible:
 			_input_line.call_deferred("grab_focus")

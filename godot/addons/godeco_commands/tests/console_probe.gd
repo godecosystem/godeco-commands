@@ -310,8 +310,25 @@ func _check_demo_console() -> void:
 		_check(false, "demo console instantiates")
 		return
 	demo.set("context_id", &"default")
+	var toggle_action: StringName = &"godeco_commands_probe_toggle"
+	if InputMap.has_action(toggle_action):
+		_check(false, "demo toggle probe action is available")
+		demo.free()
+		return
+	demo.set("input_key_name", toggle_action)
 	get_window().size = Vector2i(640, 480)
 	add_child(demo)
+	var toggle: InputEventAction = InputEventAction.new()
+	toggle.action = toggle_action
+	toggle.pressed = true
+	demo.call("_input", toggle)
+	_check(not demo.visible, "missing toggle action is ignored")
+	InputMap.add_action(toggle_action)
+	demo.call("_input", toggle)
+	_check(demo.visible, "configured action opens the demo")
+	demo.call("_input", toggle)
+	_check(not demo.visible, "configured action closes the demo")
+	demo.call("_input", toggle)
 	demo.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	demo.size = Vector2(400, 150)
 	demo.position = Vector2(20, 20)
@@ -509,6 +526,7 @@ func _check_demo_console() -> void:
 	input.gui_input.emit(tab)
 	_check(input.text == "zzfullscreen ", "tab completes the first suggestion")
 	demo.queue_free()
+	InputMap.erase_action(toggle_action)
 
 
 func _click_suggestion(box: VBoxContainer, value: String) -> bool:
