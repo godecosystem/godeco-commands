@@ -1,0 +1,51 @@
+name: Test and build
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Import project
+        run: godot --headless --path godot --editor --quit
+      - name: Run command probes
+        run: godot --headless --path godot --script res://addons/godeco_commands/tests/run_probes.gd
+      - name: Run context and suggestion probes
+        run: |
+          godot --headless --path godot res://addons/godeco_commands/tests/contexts_probe.tscn
+          godot --headless --path godot --script res://addons/godeco_commands/tests/multi_context_probe.gd
+          godot --headless --path godot --script res://addons/godeco_commands/tests/context_suggestor_probe.gd
+          godot --headless --path godot res://addons/godeco_commands/tests/silent_callback_probe.tscn
+          godot --headless --path godot res://addons/godeco_commands/tests/suggestion_selection_probe.tscn
+      - name: Test without autoload
+        run: |
+          mkdir -p "$RUNNER_TEMP/commands-standalone/addons"
+          cp -R godot/addons/godeco_commands "$RUNNER_TEMP/commands-standalone/addons/"
+          printf 'config_version=5\n\n[application]\nconfig/name="Commands standalone probe"\nconfig/features=PackedStringArray("4.8")\n' > "$RUNNER_TEMP/commands-standalone/project.godot"
+          godot --headless --path "$RUNNER_TEMP/commands-standalone" --editor --quit
+          godot --headless --path "$RUNNER_TEMP/commands-standalone" --script res://addons/godeco_commands/tests/standalone_probe.gd
+      - name: Test packed provider discovery
+        run: |
+          godot --headless --path godot --export-pack "Commands probe" "$RUNNER_TEMP/commands-probe.pck"
+          cd "$RUNNER_TEMP"
+          godot --headless --main-pack "$RUNNER_TEMP/commands-probe.pck" --script res://addons/godeco_commands/tests/export_probe.gd
+      - name: Package addon
+        working-directory: godot
+        run: zip -qr "$RUNNER_TEMP/godeco-commands.zip" addons/godeco_commands
+      - uses: actions/upload-artifact@v4
+        with:
+          name: godeco-commands-package
+          path: ${{ runner.temp }}/godeco-commands.zip
+          if-no-files-found: error

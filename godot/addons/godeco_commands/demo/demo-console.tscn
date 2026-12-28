@@ -1,0 +1,126 @@
+[gd_scene format=3 uid="uid://byhxlv4w8y3e7"]
+
+[ext_resource type="Script" uid="uid://deqbeu1uc6vpu" path="res://addons/godeco_commands/demo/demo-console.gd" id="1"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_drrcy"]
+bg_color = Color(0.15170373, 0.15170373, 0.16409835, 1)
+border_color = Color(0.24705882, 0.24705882, 0.27450982, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_caxnt"]
+bg_color = Color(0.09411765, 0.09411765, 0.105882354, 1)
+border_width_top = 1
+border_width_bottom = 1
+border_color = Color(0.24705882, 0.24705882, 0.27450982, 1)
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_a1wdv"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_kvbvn"]
+bg_color = Color(0.15294118, 0.15294118, 0.16470589, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.24705882, 0.24705882, 0.27450982, 1)
+
+[node name="DemoConsole" type="PanelContainer" unique_id=602808323]
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 255.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_drrcy")
+script = ExtResource("1")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=303529780]
+layout_mode = 2
+
+[node name="ScrollContainer" type="ScrollContainer" parent="VBoxContainer" unique_id=1942583734]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+scroll_hint_mode = 1
+
+[node name="MarginContainer" type="MarginContainer" parent="VBoxContainer/ScrollContainer" unique_id=413697351]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="OutputLines" type="VBoxContainer" parent="VBoxContainer/ScrollContainer/MarginContainer" unique_id=791325584]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="EditPanelContainer" type="PanelContainer" parent="VBoxContainer" unique_id=1845213045]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_caxnt")
+
+[node name="HBoxContainer" type="HBoxContainer" parent="VBoxContainer/EditPanelContainer" unique_id=719204995]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Label" type="Label" parent="VBoxContainer/EditPanelContainer/HBoxContainer" unique_id=527469493]
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+text = ">"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="LineEdit" type="LineEdit" parent="VBoxContainer/EditPanelContainer/HBoxContainer" unique_id=1602934159]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/normal = SubResource("StyleBoxEmpty_a1wdv")
+theme_override_styles/read_only = SubResource("StyleBoxEmpty_a1wdv")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_a1wdv")
+placeholder_text = "Enter Command"
+keep_editing_on_text_submit = true
+
+[node name="SuggestionsPanel" type="ScrollContainer" parent="VBoxContainer/EditPanelContainer/HBoxContainer/LineEdit" unique_id=1872865474]
+unique_name_in_owner = true
+custom_maximum_size = Vector2(256, 256)
+layout_mode = 1
+offset_top = 32.0
+offset_right = 116.0
+offset_bottom = 143.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_kvbvn")
+horizontal_scroll_mode = 5
+vertical_scroll_mode = 5
+
+[node name="MarginContainer" type="MarginContainer" parent="VBoxContainer/EditPanelContainer/HBoxContainer/LineEdit/SuggestionsPanel" unique_id=89589876]
+layout_mode = 2
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 4
+
+[node name="SuggestionsVBox" type="VBoxContainer" parent="VBoxContainer/EditPanelContainer/HBoxContainer/LineEdit/SuggestionsPanel/MarginContainer" unique_id=1719628239]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 0
+
+[node name="Button" type="Button" parent="VBoxContainer/EditPanelContainer/HBoxContainer/LineEdit/SuggestionsPanel/MarginContainer/SuggestionsVBox" unique_id=1618926849]
+layout_mode = 2
+text = "Suggestion 1"
+
+[node name="Button2" type="Button" parent="VBoxContainer/EditPanelContainer/HBoxContainer/LineEdit/SuggestionsPanel/MarginContainer/SuggestionsVBox" unique_id=1163136139]
+layout_mode = 2
+text = "Suggestion 1"
+
+[node name="Button3" type="Button" parent="VBoxContainer/EditPanelContainer/HBoxContainer/LineEdit/SuggestionsPanel/MarginContainer/SuggestionsVBox" unique_id=173930481]
+layout_mode = 2
+text = "Suggestion 1"
+
+[node name="ClearButton" type="Button" parent="VBoxContainer/EditPanelContainer/HBoxContainer" unique_id=1816263328]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+text = "x"

@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="GodecoCommandsConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/godeco_commands/scripts/core/commands_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+command_paths = Array[String](["res://addons/godeco_commands/tests/fixtures/production", "res://addons/godeco_commands/tests/fixtures/dev", "res://addons/godeco_commands/tests/fixtures/production/"])
+true_tokens = PackedStringArray("enabled")
+false_tokens = PackedStringArray("disabled")
