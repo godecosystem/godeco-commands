@@ -51,7 +51,7 @@ func _init(config: GodecoCommandsConfig = null, _defer_discovery: bool = false) 
 func _load_configured_commands() -> void:
 	var error: Error = _registry.register_from_directories(_config.command_paths)
 	if error != OK:
-		push_error("Godeco Commands: failed to load configured command scripts: %s." % error_string(error))
+		push_warning("Godeco Commands: failed to load configured command scripts: %s." % error_string(error))
 
 
 ## Clears registrations and invalidates this commander and its registry.

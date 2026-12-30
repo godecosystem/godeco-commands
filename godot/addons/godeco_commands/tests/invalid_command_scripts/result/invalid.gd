@@ -1,5 +1,5 @@
-extends RefCounted
+extends GodecoCommandProvider
 
 
-func get_commands(_commander: GodecoCommander) -> Array:
-	return ["not a command"]
+func get_commands(_commander: GodecoCommander) -> Array[GodecoCommand]:
+	return [null]

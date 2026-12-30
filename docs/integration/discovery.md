@@ -1,60 +1,87 @@
 ---
-title: Command discovery
+title: Command Discovery
 description: Discover command scripts from configured directories and export them safely.
 ---
 
-A commander scans configured directories when it is created and can also scan directories explicitly.
+## Why use command discovery
 
-## Configure directories
+Once your game has more than a handful of commands, registering every one in a single setup script gets messy—and keeping debug cheats out of player builds becomes error-prone.
 
-`GodecoCommandsConfig.command_paths` is an array of `res://` directory paths. The defaults are:
+Command discovery lets you organize `.gd` command scripts into folders and load only the folders each build needs. A common pattern for a debug menu or console is splitting player-safe commands from developer cheats:
 
+<!-- godeco:tree -->
 ```text
-res://addons/godeco_commands/commands/production
-res://addons/godeco_commands/commands/dev
+commands/
+  production/
+    help.gd
+    unstuck.gd
+  dev/
+    godmode.gd
+    spawn_item.gd
 ```
 
-Set paths to an empty array for a commander with no discovered commands:
+For a production build, you simply leave out the `dev/` folder—no `if` checks scattered across your command scripts.
+
+## Production and dev folders
+
+Each commander scans the `res://` folders listed in `GodecoCommandsConfig.command_paths` (including all subfolders) as soon as it is created. By default, a fresh config scans:
+
+- `res://addons/godeco_commands/commands/production`
+- `res://addons/godeco_commands/commands/dev`
+
+Create a `GodecoCommandsConfig` resource in Godot's **FileSystem** dock and save it as `res://commands.config.tres`. In the Inspector, set **Command Paths** to `res://commands/production` and `res://commands/dev`. Add the addon's production folder too if you want its built-in `help` command.
+
+Preload the saved resource when creating the commander:
 
 ```gdscript
-var config := GodecoCommandsConfig.new()
-config.command_paths = []
-var context := GodecoCommander.new(config)
+const COMMANDS_CONFIG: GodecoCommandsConfig = preload("res://commands.config.tres")
+
+var commander := GodecoCommander.new(COMMANDS_CONFIG)
 ```
 
-Directories are scanned recursively. A script instance is kept alive so its callbacks remain valid. Discovery failures are returned as Godot `Error` values and also logged.
+To disable automatic scanning completely and register commands only in code, clear **Command Paths** in the Inspector.
 
-## Command script contract
+The commander keeps each loaded script instance alive so its command functions stay valid. A missing folder produces a warning and is skipped; other folders are still scanned. Invalid paths, folders that cannot be opened, and invalid scripts also produce warnings.
 
-Command scripts extend `RefCounted`, not a Godeco-specific base class:
+## Add a command script
 
-```gdscript title="res://commands/production/hello.gd"
-extends RefCounted
+<!-- godeco:steps -->
 
-func get_commands(_commander: GodecoCommander) -> Array[GodecoCommand]:
-	return [GodecoCommand.new(&"hello").set_callback(_hello)]
+1. **Create a command provider**
 
-func _hello(_invocation: GodecoCommandCall) -> GodecoCommandResult:
-	return GodecoCommandResult.new("Hello!")
-```
+   Save a `.gd` file inside one of your command folders (for example, `res://commands/production/hello.gd`). Extend `GodecoCommandProvider` and implement `get_commands(commander) -> Array[GodecoCommand]`. The commander is passed in if your commands need to use it:
 
-The script must define `get_commands(commander) -> Array[GodecoCommand]`. The supplied commander is the context performing discovery. Every item must be a `GodecoCommand`.
+   ```gdscript title="res://commands/production/hello.gd"
+   extends GodecoCommandProvider
 
-Use `register_from_directory()` to add a directory after creation:
+   func get_commands(_commander: GodecoCommander) -> Array[GodecoCommand]:
+       return [GodecoCommand.new(&"hello").set_callback(_hello)]
 
-```gdscript
-var error: Error = context.register_from_directory("res://commands/production")
-if error != OK:
-	push_error("Could not discover commands: %s" % error_string(error))
-```
+   func _hello(_call: GodecoCommandCall) -> GodecoCommandResult:
+       return GodecoCommandResult.new("Hello!")
+   ```
 
-The directory must be a non-root `res://` path.
+2. **Point a commander at the folder**
 
-## Exported resources
+   Include the folder in your config's **Command Paths** before creating the commander, or call `register_from_directory()` afterward to load commands from another folder:
 
-Discovery loads `.gd` command scripts dynamically. When your export filter includes selected resources, include the script paths or add an include filter such as `*.gd`.
+   ```gdscript
+   var error: Error = commander.register_from_directory("res://commands/production")
+   if error != OK:
+       push_warning("Could not discover commands: %s" % error_string(error))
+   ```
 
-The development project export preset demonstrates `export_filter="all_resources"` and `include_filter="*.gd"`. The shipped demo can verify discovery in an exported build.
+> [!NOTE]
+> Always pass a specific folder under `res://`, such as `res://commands/production`. Scanning the project root (`res://`) directly is not allowed.
+
+`register_from_directory()` also warns and returns `OK` when the folder is missing. Other scan failures return an error code so your script can handle them.
+
+> [!IMPORTANT]
+> Older discovery scripts that extend `RefCounted` directly must be updated to extend `GodecoCommandProvider`. Scripts without the required base class are skipped with a warning.
+
+## Export command scripts
+
+Because discovery loads `.gd` files at runtime, Godot's exporter must include them in your build. If your export preset only exports selected resources, include your command folders or add an include filter such as `*.gd` (the addon's development project uses `export_filter="all_resources"` and `include_filter="*.gd"`).
 
 > [!WARNING]
-> Development command scripts are not automatically disabled in release exports. The default development directory may expose development commands if it is included. Configure `command_paths` to production-only paths or exclude the development directory for exported builds.
+> Godeco Commands does not automatically disable development commands in release builds. Exclude `res://commands/dev/` from your release export preset, or use a production-only config. Check the exported game to confirm development commands are unavailable. A missing-folder warning is not a security check.

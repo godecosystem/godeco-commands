@@ -1,4 +1,4 @@
-extends RefCounted
+extends GodecoCommandProvider
 
 ## Test provider discovered only from the development command folder.
 ## Example: the probe expects `dev_command` to return the text `dev`.

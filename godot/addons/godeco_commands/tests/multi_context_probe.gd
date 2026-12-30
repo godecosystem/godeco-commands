@@ -1,6 +1,7 @@
 extends SceneTree
 
 const FIXTURE: String = "res://addons/godeco_commands/tests/multi_context_fixture"
+const RESOURCE_CONFIG: GodecoCommandsConfig = preload("res://addons/godeco_commands/tests/multi_context_config.tres")
 
 var failures: PackedStringArray = []
 
@@ -10,6 +11,8 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var provider_script: GDScript = load("res://addons/godeco_commands/scripts/core/command_provider.gd") as GDScript
+	check(provider_script != null and not provider_script.can_instantiate(), "provider base class is abstract")
 	check(GodecoCommandResult.new().format == GodecoCommandResult.Format.PLAIN_TEXT, "plain result format")
 	check(
 		GodecoCommandResult.new("[b]ok[/b]", GodecoCommandResult.Status.OK, GodecoCommandResult.Format.BBCODE).format
@@ -53,11 +56,20 @@ func _run() -> void:
 	check(first.register_command(GodecoCommand.new(&"anchor").set_callback(_echo)) == OK, "anchor registration")
 	check(
 		first.register_from_directory("res://addons/godeco_commands/tests/invalid_command_scripts/signature") == ERR_INVALID_DATA,
-		"invalid command script signature is reported",
+		"scripts without the provider base class are rejected",
 	)
 	check(
 		first.register_from_directory("res://addons/godeco_commands/tests/invalid_command_scripts/result") == ERR_INVALID_DATA,
-		"invalid command script result is reported",
+		"null commands from providers are reported",
+	)
+	check(
+		first.register_from_directory("res://addons/godeco_commands/tests/abstract_provider") == ERR_CANT_CREATE,
+		"abstract providers cannot be instantiated",
+	)
+	check(
+		first.register_from_directory("res://addons/godeco_commands/tests/inherited_provider") == OK
+		and first.execute("/dev_command").message == "dev",
+		"providers can inherit from another provider",
 	)
 	check(first.register_from_directory(FIXTURE) == OK, "context discovery")
 	check(first.execute("/discovered").message == "discovered", "context-aware provider")
@@ -77,7 +89,7 @@ func _run() -> void:
 	check(GodecoCommander.new_global(&"default") == null, "duplicate global id is rejected")
 	check(GodecoCommander.new_global(&"") == null, "empty global id is rejected")
 	check(GodecoCommander.new_global(&"  ") == null, "blank global id is rejected")
-	var resource_config: GodecoCommandsConfig = load("res://addons/godeco_commands/tests/multi_context_config.tres")
+	var resource_config: GodecoCommandsConfig = RESOURCE_CONFIG
 	resource_config.input_prefix = "/"
 	var managed: GodecoCommander = GodecoCommander.new_global(&"custom", resource_config)
 	check(managed.get_config() == resource_config and managed.get_config().input_prefix == "/", "provided resource config is used")

@@ -1,4 +1,4 @@
-extends RefCounted
+extends GodecoCommandProvider
 
 
 func get_commands(context: GodecoCommander) -> Array[GodecoCommand]:

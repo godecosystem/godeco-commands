@@ -1,82 +1,88 @@
 ---
-title: Command definitions
+title: Command Definitions
 description: Create, register, update, and remove commands.
 ---
 
-A `GodecoCommand` describes one callable command. Create definitions in a function or lifecycle callback, then register them with a `GodecoCommander`.
+## Create a command
 
-## Define a command
+When you want a typed word—like `reload` or `restart`—to trigger a GDScript function, describe it with a `GodecoCommand`. Build the command inside a function such as `_ready()`, then register it with a `GodecoCommander`.
 
 ```gdscript
+extends Node
+
+var commander: GodecoCommander
+
 func _ready() -> void:
-	var context := GodecoCommander.new()
+	commander = GodecoCommander.new()
+
 	var reload := GodecoCommand.new(&"reload")
 	reload.set_description("Reloads the current level.")
 	reload.set_aliases([&"restart"])
 	reload.set_callback(_reload)
 
-	var error: Error = context.register_command(reload)
+	var error: Error = commander.register_command(reload)
 	if error != OK:
 		push_error("Could not register reload: %s" % error_string(error))
 
-func _reload(_invocation: GodecoCommandCall) -> GodecoCommandResult:
+func _reload(_call: GodecoCommandCall) -> GodecoCommandResult:
 	reload_level()
 	return GodecoCommandResult.new("Level reloaded.")
 ```
 
-Command names and aliases are resolved case-insensitively. Empty names, duplicate names or aliases, invalid callbacks, duplicate argument names, and invalid argument definitions fail registration with a Godot `Error`.
+Command names and aliases ignore letter case, so `reload`, `Reload`, and `RESTART` all run `_reload`. `register_command()` returns a Godot `Error` if a name is empty or already taken, if the function or an argument is invalid, or if two arguments share the same name.
 
-## Callback contract
+## Write the command function
 
-Set the callback with `set_callback()`. The callback must accept exactly one `GodecoCommandCall` and may return a `GodecoCommandResult` or `null`.
+Pass a named GDScript function to `set_callback()`. That function must accept one `GodecoCommandCall` parameter and finish its work before returning.
 
-- Returning `GodecoCommandResult` supplies a status and optional output.
-- Returning `null` produces a successful result with an empty message.
-- Returning another value produces an error result.
-- Callbacks must complete synchronously.
+- Return a `GodecoCommandResult` to report a status, message, or extra data.
+- Return `null` (or leave the function as `-> void`) for a silent success with an empty message.
+- Returning any other value turns into an error result.
 
-## Register and remove
+## Manage commands
+
+Use these methods on `GodecoCommander` to manage commands at runtime:
+
+- `register_command(command)` adds a command.
+- `get_command(name)` finds a command by its main name or any alias.
+- `get_commands()` returns all registered commands in alphabetical order.
+- `remove_command(name)` unregisters a command by name or alias.
 
 ```gdscript
-var error: Error = context.register_command(command)
-if error != OK:
-	push_error(error_string(error))
-
-var remove_error: Error = context.remove_command(&"reload")
-if remove_error != OK:
-	push_error(error_string(remove_error))
+func _exit_tree() -> void:
+	if commander != null:
+		commander.remove_command(&"reload")
 ```
 
-Use `get_command(name)` to look up a canonical name or alias, `get_commands()` for the sorted registered list, and `remove_command()` for explicit cleanup.
+> [!IMPORTANT]
+> If a command's function belongs to a `Node`, remove that command in `_exit_tree()`. Trying to run a command after its node has left the scene tree returns an error.
 
-Remove commands owned by nodes from `_exit_tree()` when that callback node exits the scene tree. Execution through a command whose callback target has been freed returns an error.
+## Update a command
 
-## Definition changes
+A commander checks whether a registered command was edited after registration. If you change its name, aliases, function, or argument setup in place, the commander automatically drops it on the next check.
 
-A registered command's callback or definition is compared by metadata. Changing the name, aliases, callback, argument names, types, optionality, variadic flags, defaults, or choices removes the command on the next registry lookup or other registry operation.
+To change a command, remove the old one with `remove_command()` and register a new `GodecoCommand` instance.
 
-To intentionally update a definition, remove the command and register a newly constructed definition instead of leaving stale registrations.
+## Arguments and caller data
 
-## Invocation data
+Every time a command runs, Godeco Commands passes a `GodecoCommandCall` to your function with the parsed values and any extra data the caller sent to `execute()`:
 
-`GodecoCommandCall` exposes:
-
-| Member | Purpose |
+| Member | What it holds |
 | --- | --- |
-| `commander` | The `GodecoCommander` that originated the call |
-| `data` | The caller-supplied dictionary passed to `execute()` |
-| `arguments` | Typed argument values |
-| `provided_arguments` | Names explicitly supplied by the caller |
+| `commander` | The `GodecoCommander` that ran the command |
+| `data` | The `Dictionary` passed as the second argument to `execute()` |
+| `arguments` | All converted argument values, keyed by argument name |
+| `provided_arguments` | Which arguments the player actually typed (excluding omitted defaults) |
 
 ```gdscript
-var result: GodecoCommandResult = context.execute(
+var result: GodecoCommandResult = commander.execute(
 	"greet Ada",
 	{ "chat_peer": get_instance_id() },
 )
 
-func _greet(invocation: GodecoCommandCall) -> GodecoCommandResult:
-	var peer: int = int(invocation.data.get("chat_peer", -1))
+func _greet(call: GodecoCommandCall) -> GodecoCommandResult:
+	var peer: int = int(call.data.get("chat_peer", -1))
 	return GodecoCommandResult.new("Greeting sent to %d." % peer)
 ```
 
-Use `has_arg()`, `was_provided()`, and `get_arg()` to inspect values. `was_provided()` distinguishes an explicitly supplied optional argument from a fallback default.
+Use `call.has_arg(&"name")` to check if a value exists, `call.get_arg(&"name", fallback)` to read it safely, and `call.was_provided(&"name")` to tell whether the player typed an optional argument or the command fell back to its default.

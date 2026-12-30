@@ -274,7 +274,25 @@ func _ready() -> void:
 	_check(directory_registry.register_from_directory(PRODUCTION_COMMAND_PATH) == OK, "directory registration succeeds")
 	_check(directory_registry.get_command(&"nested_command") != null, "directory registration finds providers")
 	_check(directory_registry.register_from_directory("invalid-path") == ERR_INVALID_PARAMETER, "invalid directory path fails")
-	_check(directory_registry.register_from_directory("res://missing-console-probe-directory") == ERR_DOES_NOT_EXIST, "missing directory fails")
+	_check(directory_registry.register_from_directory("res://missing-console-probe-directory") == OK, "missing directory is skipped")
+	_check(directory_registry.register_from_directory(HELP_PROVIDER_PATH) == ERR_CANT_OPEN, "a file is not a command directory")
+	var configured_registry: GodecoCommandRegistry = GodecoCommandRegistry.new()
+	var discovery_paths: Array[String] = ["res://missing-configured-probe-directory", PRODUCTION_COMMAND_PATH]
+	_check(configured_registry.register_from_directories(discovery_paths) == OK, "missing configured directory is skipped")
+	_check(configured_registry.get_command(&"nested_command") != null, "discovery continues after a missing directory")
+	var discovery_config: GodecoCommandsConfig = GodecoCommandsConfig.new()
+	discovery_config.command_paths = discovery_paths
+	var configured_commander: GodecoCommander = GodecoCommander.new(discovery_config)
+	_check(configured_commander.get_command(&"nested_command") != null, "commander loads commands after a missing directory")
+	var invalid_paths: Array[String] = ["invalid-path", "res://missing-configured-probe-directory"]
+	_check(configured_registry.register_from_directories(invalid_paths) == ERR_INVALID_PARAMETER, "missing directory does not hide invalid paths")
+	var bad_provider_paths: Array[String] = [
+		"res://addons/godeco_commands/tests/invalid_command_scripts/signature",
+		PRODUCTION_COMMAND_PATH,
+	]
+	discovery_config.command_paths = bad_provider_paths
+	var partially_loaded: GodecoCommander = GodecoCommander.new(discovery_config)
+	_check(partially_loaded.get_command(&"nested_command") != null, "commander continues after an invalid provider")
 
 	var optional_command: GodecoCommand = GodecoCommand.new(&"optional_pair")
 	optional_command.add_argument(GodecoCommandArgument.new(&"first").set_optional())

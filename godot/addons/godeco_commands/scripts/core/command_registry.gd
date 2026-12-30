@@ -11,7 +11,7 @@ var _commands: Dictionary[StringName, GodecoCommand] = {}
 var _lookup: Dictionary[StringName, GodecoCommand] = {}
 
 ## Command script instances keep their callbacks alive.
-var _command_scripts: Array[RefCounted] = []
+var _command_scripts: Array[GodecoCommandProvider] = []
 
 ## Godot's fuzzy matcher used to rank command-name suggestions.
 var _fuzzy_search: FuzzySearch = FuzzySearch.new()
@@ -59,14 +59,14 @@ func remove(command_name: StringName) -> Error:
 
 
 ## Recursively registers command scripts found under [param path].
-## Returns [constant ERR_INVALID_PARAMETER] for invalid paths and [constant ERR_DOES_NOT_EXIST]
-## when the directory cannot be opened.
+## Missing directories are skipped with a warning. Invalid paths and other scan failures return an error.
 func register_from_directory(path: String) -> Error:
 	if not _valid:
 		return ERR_INVALID_PARAMETER
 	_prune()
 	var normalized_path: String = path.simplify_path().trim_suffix("/")
 	if not normalized_path.begins_with("res://") or normalized_path == "res://":
+		push_warning("Godeco Commands: invalid command directory: '%s'." % path)
 		return ERR_INVALID_PARAMETER
 	return _scan(normalized_path)
 
@@ -82,14 +82,14 @@ func register_from_directories(paths: Array[String]) -> Error:
 	for path: String in paths:
 		var normalized_path: String = path.simplify_path().trim_suffix("/")
 		if not normalized_path.begins_with("res://") or normalized_path == "res://":
-			push_error("Godeco Commands: invalid command directory: '%s'." % path)
+			push_warning("Godeco Commands: invalid command directory: '%s'." % path)
 			result = ERR_INVALID_PARAMETER
 			continue
 		if scanned.has(normalized_path):
 			continue
 		scanned.append(normalized_path)
 
-		var directory_result: Error = _scan(normalized_path, normalized_path == GodecoCommandsConfig.DEFAULT_DEV_PATH)
+		var directory_result: Error = _scan(normalized_path)
 		if directory_result != OK:
 			result = directory_result
 	return result
@@ -159,15 +159,22 @@ func get_suggested_names(query: String) -> PackedStringArray:
 
 
 ## Recursively scans directories and registers valid command scripts.
-func _scan(path: String, optional: bool = false) -> Error:
+func _scan(path: String) -> Error:
 	if not _valid:
 		return ERR_INVALID_PARAMETER
 	var directory: DirAccess = DirAccess.open(path)
 	if directory == null:
-		if optional:
+		var open_error: Error = DirAccess.get_open_error()
+		if (
+			open_error != ERR_UNAUTHORIZED
+			and open_error != ERR_FILE_NO_PERMISSION
+			and not DirAccess.dir_exists_absolute(path)
+			and not FileAccess.file_exists(path)
+		):
+			push_warning("Godeco Commands: command directory does not exist: '%s'." % path)
 			return OK
-		push_warning("Godeco Commands: cannot open command directory '%s'." % path)
-		return ERR_DOES_NOT_EXIST
+		push_warning("Godeco Commands: cannot open command directory '%s': %s." % [path, error_string(open_error)])
+		return ERR_CANT_OPEN
 
 	var folders: PackedStringArray = directory.get_directories()
 	folders.sort()
@@ -190,46 +197,39 @@ func _scan(path: String, optional: bool = false) -> Error:
 
 		var script: GDScript = load(script_path) as GDScript
 		if script == null:
-			push_error("Godeco Commands: failed to load command script '%s'." % script_path)
+			push_warning("Godeco Commands: failed to load command script '%s'." % script_path)
 			result = ERR_CANT_OPEN
 			continue
-		if not ClassDB.is_parent_class(script.get_instance_base_type(), &"RefCounted"):
-			push_error("Godeco Commands: command script must extend RefCounted: %s" % script_path)
+		var base_script: Script = script.get_base_script()
+		while base_script != null and base_script != GodecoCommandProvider:
+			base_script = base_script.get_base_script()
+		if base_script == null:
+			push_warning("Godeco Commands: command script must extend GodecoCommandProvider: %s" % script_path)
 			result = ERR_INVALID_DATA
 			continue
 		if not script.can_instantiate():
-			push_error("Godeco Commands: cannot instantiate command script '%s'." % script_path)
+			push_warning("Godeco Commands: cannot instantiate command script '%s'." % script_path)
 			result = ERR_CANT_CREATE
 			continue
 
-		var command_script: RefCounted = script.new() as RefCounted
+		var command_script: GodecoCommandProvider = script.new() as GodecoCommandProvider
 		if command_script == null:
-			push_error("Godeco Commands: failed to instantiate command script '%s'." % script_path)
+			push_warning("Godeco Commands: failed to instantiate command script '%s'." % script_path)
 			result = ERR_CANT_CREATE
 			continue
 
-		var get_commands: Callable = Callable(command_script, &"get_commands")
-		if not get_commands.is_valid() or get_commands.get_argument_count() != 1:
-			push_error("Godeco Commands: '%s' must define get_commands(commander)." % script_path)
-			result = ERR_INVALID_DATA
-			continue
 		var context: GodecoCommander = _context.get_ref() as GodecoCommander if _context != null else null
-		var provided_commands: Variant = get_commands.call(context)
-		if not provided_commands is Array:
-			push_error("Godeco Commands: get_commands in '%s' must return an Array of commands." % script_path)
-			result = ERR_INVALID_DATA
-			continue
+		var provided_commands: Array[GodecoCommand] = command_script.get_commands(context)
 		_command_scripts.append(command_script)
-		for item: Variant in provided_commands:
-			if not item is GodecoCommand:
-				push_error("Godeco Commands: get_commands in '%s' returned a non-command value." % script_path)
+		for command: GodecoCommand in provided_commands:
+			if command == null:
+				push_warning("Godeco Commands: get_commands in '%s' returned a null command." % script_path)
 				result = ERR_INVALID_DATA
 				continue
-			var command: GodecoCommand = item
 			var registration_error: Error = _register(command)
 			if registration_error != OK:
 				var command_name: String = String(command.name) if command != null else "<null>"
-				push_error("Godeco Commands: could not register command '%s' from '%s': %s." % [
+				push_warning("Godeco Commands: could not register command '%s' from '%s': %s." % [
 					command_name, script_path, error_string(registration_error),
 				])
 				result = registration_error

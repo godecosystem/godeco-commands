@@ -3,9 +3,13 @@ title: Results
 description: Handle command status, messages, rendering formats, and structured data.
 ---
 
-Every `execute()` call returns a `GodecoCommandResult`. There is no command-not-found or validation exception path: failures are represented in the result status and message.
+## Why commands return a result
+
+Whenever you run a command with `execute()`, Godeco Commands returns a `GodecoCommandResult` telling your game whether the command succeeded, what message to show, and any extra data it produced. Unknown commands and bad input return an error result instead of crashing your game.
 
 ## Create a result
+
+Return a `GodecoCommandResult` from your command function. Only the message is required for a normal success reply, and you can also pass a status, display format, and extra data:
 
 ```gdscript
 return GodecoCommandResult.new(
@@ -16,19 +20,19 @@ return GodecoCommandResult.new(
 )
 ```
 
-The constructor arguments are message, status, format, and optional structured data.
-
-| Member | Default | Purpose |
+| Property | Default | What it does |
 | --- | --- | --- |
-| `message` | `""` | User-facing or program-facing text |
-| `status` | `Status.OK` | `OK` or `ERROR` |
-| `format` | `Format.PLAIN_TEXT` | Plain text or BBCode |
-| `data` | `null` | Optional caller-specific structured value |
+| `message` | `""` | Text for your chat, console, or log to show |
+| `status` | `Status.OK` | `Status.OK` for success or `Status.ERROR` for failure |
+| `format` | `Format.PLAIN_TEXT` | Whether `message` is plain text or BBCode |
+| `data` | `null` | Optional extra value for your game code to inspect |
 
-## Handle results
+## Handle results in your game
+
+Check `is_ok()` and `has_message()` before displaying output, since some commands succeed silently without returning text:
 
 ```gdscript
-var result: GodecoCommandResult = context.execute("save")
+var result: GodecoCommandResult = commander.execute("save")
 
 if result == null:
 	push_error("The command returned no result.")
@@ -38,15 +42,11 @@ elif result.has_message():
 	append_command_output(result)
 ```
 
-Use `is_ok()` and `has_message()` instead of assuming every successful command has output.
+If a command function returns `null`, Godeco Commands automatically wraps it as a successful result with an empty message. Returning any value other than `GodecoCommandResult` or `null` produces an error result.
 
-Returning `null` from a callback creates a successful result with no message. Returning a non-`GodecoCommandResult` value produces an error result.
+## Plain text and BBCode
 
-## Formats
-
-`GodecoCommandResult.Format.PLAIN_TEXT` is the default. Plain text does not gain rich-text behavior through the framework.
-
-Use `Format.BBCODE` only when your client explicitly implements BBCode rendering:
+`GodecoCommandResult.Format.PLAIN_TEXT` is the default format, including for the built-in `help` command. Use `GodecoCommandResult.Format.BBCODE` when your command intentionally returns styled BBCode text:
 
 ```gdscript
 return GodecoCommandResult.new(
@@ -56,22 +56,30 @@ return GodecoCommandResult.new(
 )
 ```
 
-The framework does not render or sanitize result text for UI clients. RichTextLabel output must be escaped or interpret the format according to project rules. The bundled demo escapes plain-text `[`, appending BBCode only when the result format is `BBCODE`.
+> [!IMPORTANT]
+> Godeco Commands does not render or sanitize result text for you. If you display results in a `RichTextLabel` with BBCode enabled, escape `[` characters for `Format.PLAIN_TEXT` results and render raw BBCode only for `Format.BBCODE` results—just like the included demo console does.
 
-## Structured data
+## Return extra data
 
-The fourth constructor argument is `Variant` data for clients that need values in addition to display text:
+Use the fourth constructor argument (`data`) when your game code needs structured values alongside—or instead of—a text message:
 
 ```gdscript
-var result: GodecoCommandResult = context.execute("save")
+var result: GodecoCommandResult = commander.execute("save")
 if result.is_ok() and result.data is Dictionary:
-	var id: int = int(result.data.get("saved_id", -1))
+	var saved_id: int = int(result.data.get("saved_id", -1))
 ```
 
-Structured data does not replace the status or message and is not serialized or formatted by the framework.
+Extra data is passed straight through to the caller; the addon does not format or save it.
 
-## Built-in error cases
+## Common built-in errors
 
-Common failures include missing prefixes, blank input, unknown commands, invalid callbacks, unterminated quotes, missing required arguments, failed type conversion, invalid choice values, too many arguments, invalid optional defaults, and freed callback targets.
+When Godeco Commands rejects input, it returns `GodecoCommandResult.Status.ERROR` with an explanation in `result.message`. Common causes include:
 
-Binding errors append `Usage: <command usage>` to the message. Callers should display or log the complete message and handle `Status.ERROR` explicitly.
+- Missing the required prefix or submitting blank input
+- Unknown command names or an invalid command function
+- Unclosed quotes, missing required arguments, extra arguments, or values that cannot be converted
+- Values outside an argument's allowed choices, or an invalid default on an optional choice argument
+- Running a command whose function belongs to a `Node` that has already left the scene tree
+
+> [!TIP]
+> Argument errors automatically include `Usage: <command usage>` in `result.message`. Display the full message so players and testers can see how to fix their input.

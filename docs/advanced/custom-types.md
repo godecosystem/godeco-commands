@@ -1,76 +1,83 @@
 ---
-title: Custom argument types
+title: Custom Argument Types
 description: Add project-specific converters for command arguments.
 ---
 
-Extend `GodecoCommandType` to convert project-specific text into typed argument values.
+## When to build a custom type
 
-## Implement a converter
+If a command needs a game-specific value that the built-in types do not cover—such as an item ID, a faction code, or normalized uppercase text—create a custom converter by extending `GodecoCommandType`. That way, validation and error messages happen automatically before your command function runs.
 
-```gdscript title="res://scripts/uppercase_type.gd"
-class_name UppercaseType
-extends GodecoCommandType
+## Create a custom type
 
-func parse_token(
-	token: String,
-	_config: GodecoCommandsConfig,
-) -> GodecoCommandTypeResult:
-	return GodecoCommandTypeResult.new(true, token.to_upper())
+<!-- godeco:steps -->
 
-func get_type_name() -> String:
-	return "uppercase text"
+1. **Extend `GodecoCommandType`**
 
-func get_default_value() -> Variant:
-	return ""
-```
+   Create a script that extends `GodecoCommandType` and implements `parse_token()`, `get_type_name()`, and `get_default_value()`:
 
-Pass the converter to an argument:
+   ```gdscript title="res://scripts/uppercase_type.gd"
+   class_name UppercaseType
+   extends GodecoCommandType
 
-```gdscript
-var argument := GodecoCommandArgument.new(
-	&"value",
-	UppercaseType.new(),
-)
-```
+   func parse_token(
+       token: String,
+       _config: GodecoCommandsConfig,
+   ) -> GodecoCommandTypeResult:
+       return GodecoCommandTypeResult.new(true, token.to_upper())
+
+   func get_type_name() -> String:
+       return "uppercase text"
+
+   func get_default_value() -> Variant:
+       return ""
+   ```
+
+2. **Pass the converter to `GodecoCommandArgument`**
+
+   Supply a new instance of your converter as the second argument when creating the command argument:
+
+   ```gdscript
+   var argument := GodecoCommandArgument.new(
+       &"value",
+       UppercaseType.new(),
+   )
+   ```
 
 ## Required methods
 
-| Method | Contract |
+| Method | What it should do |
 | --- | --- |
-| `parse_token(token, config) -> GodecoCommandTypeResult` | Convert or reject one token and return a useful error on failure |
-| `get_type_name() -> String` | Short label used in usage and validation errors |
-| `get_default_value() -> Variant` | Value used by an optional argument when no fallback is supplied |
+| `parse_token(token, config) -> GodecoCommandTypeResult` | Convert one piece of text into your value, or return a failure with an error message |
+| `get_type_name() -> String` | Return a short label shown in command usage and error messages |
+| `get_default_value() -> Variant` | Return the default value used when an optional argument has no fallback |
 
-Create success and failure results with `GodecoCommandTypeResult`:
+Return success or failure from `parse_token()` using `GodecoCommandTypeResult`:
 
 ```gdscript
-GodecoCommandTypeResult.new(true, parsed_value)
-GodecoCommandTypeResult.new(false, null, "Expected a valid player ID.")
+# Success
+return GodecoCommandTypeResult.new(true, parsed_value)
+
+# Failure
+return GodecoCommandTypeResult.new(false, null, "Expected a valid player ID.")
 ```
 
-The type result's `value` may be `null`, even on success, if that is valid for the custom domain. Failed parsing should provide an error message.
+On success, `parsed_value` may be `null` if that makes sense for your game. On failure, always include a clear error message so players know what went wrong.
 
 ## Built-in converters
 
-Use the built-in classes instead of reimplementing common values:
+Before writing a custom type, check whether one of the built-in converters already fits (see [Arguments](../commands/arguments.md) for usage labels and parsed Godot types):
 
-- `GodecoCommandBoolType`
-- `GodecoCommandIntType`
-- `GodecoCommandFloatType`
-- `GodecoCommandStringType`
-- `GodecoCommandStringNameType`
-- `GodecoCommandVector2Type`
-- `GodecoCommandVector2iType`
-- `GodecoCommandVector3Type`
-- `GodecoCommandVector3iType`
-- `GodecoCommandVector4Type`
-- `GodecoCommandVector4iType`
+- `GodecoCommandBoolType` (uses `true_tokens` and `false_tokens` from the active `GodecoCommandsConfig`, ignoring letter case)
+- `GodecoCommandIntType`, `GodecoCommandFloatType`
+- `GodecoCommandStringType`, `GodecoCommandStringNameType`
+- `GodecoCommandVector2Type`, `GodecoCommandVector2iType`
+- `GodecoCommandVector3Type`, `GodecoCommandVector3iType`
+- `GodecoCommandVector4Type`, `GodecoCommandVector4iType`
 - `GodecoCommandColorType`
 
-Boolean parsing uses the active `GodecoCommandsConfig` token arrays. It is case-insensitive.
+## Defaults and choices
 
-## Optional custom defaults
+When an optional argument is left out, Godeco Commands parses the fallback string you passed to `set_optional()`. If you left the fallback empty, it calls your converter's `get_default_value()` instead.
 
-For an optional argument, the framework first uses an explicit fallback and otherwise calls `get_default_value()`.
-
-If the argument has choices, the fallback or type default must be accepted. Otherwise execution returns an invalid-default error. Parse the default with the same `parse_token()` contract before relying on it.
+> [!WARNING]
+> If an optional argument also uses `set_choices()`, its fallback (or `get_default_value()`) must match one of the allowed choices and parse cleanly through `parse_token()`. Otherwise, running the command returns an invalid-default error.

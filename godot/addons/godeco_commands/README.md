@@ -1,73 +1,74 @@
-# Godeco Commands
+## Godeco Commands
 
-Godeco Commands is a UI-agnostic command framework for Godot 4.8.
-It provides typed command arguments, independent commanders, structured results, and fuzzy suggestions.
+Use Godeco Commands when you want players or testers to type chat commands, cheat codes, or debug shortcuts in Godot 4.8 without writing text-parsing and argument-checking code yourself. The addon parses the input, runs the matching GDScript function, and returns a structured result while your game stays in control of the UI.
 
-The addon is installed at `addons/godeco_commands`.
+It gives you isolated or shared commanders, typed arguments, structured results, fuzzy autocomplete suggestions, command history, and automatic script folder discovery.
 
-## Installation
+## Install the addon
 
-Copy `addons/godeco_commands` into the project. No plugin or autoload is required. The addon entry provides metadata only.
-Its editor toggle has no effect on the command framework.
+<!-- godeco:steps -->
+
+1. **Copy the addon folder**
+
+   Copy `addons/godeco_commands` into your project's `addons` directory so it sits at `res://addons/godeco_commands`.
+
+2. **Open your project in Godot 4.8**
+
+   Open or reload your project so Godot registers the addon's classes.
+
+> [!NOTE]
+> You do not need to enable the plugin in **Project Settings** or add an autoload. The plugin entry stores metadata only and does not affect command execution.
 
 ## Configuration
 
-Pass a `GodecoCommandsConfig` resource when creating a commander, or omit it to use a new default config.
-There is no project-wide config setting. The config has:
+Create a `GodecoCommandsConfig` resource in Godot's **FileSystem** dock and save it outside the addon folder. Set its properties in the Inspector, then preload it when creating a commander. You can also create a config with `GodecoCommandsConfig.new()`, or omit it to get fresh defaults. There is no project-wide setting.
 
-- `input_prefix: String = ""`
-- `command_paths: Array[String]`
-- `true_tokens: PackedStringArray`
-- `false_tokens: PackedStringArray`
+| Property | Default | Purpose |
+| --- | --- | --- |
+| `input_prefix: String` | `""` | Text required at the start of command input |
+| `command_paths: Array[String]` | Built-in production and dev folders | Folders (and subfolders) scanned for `.gd` command scripts |
+| `true_tokens: PackedStringArray` | `["true", "yes", "on", "1"]` | Case-insensitive words parsed as `true` |
+| `false_tokens: PackedStringArray` | `["false", "no", "off", "0"]` | Case-insensitive words parsed as `false` |
 
-`input_prefix` is empty by default. Each commander automatically scans its configured `command_paths` on creation.
-Set `command_paths` to an empty array for an empty commander, or use `register_from_directory()` to add another directory later.
-Discovery failures are reported.
+Each commander scans `command_paths` automatically when created. Clear **Command Paths** to start with no discovered commands, or call `register_from_directory()` later. Missing folders produce a warning and are skipped; invalid paths and other scan failures also produce warnings.
 
-The default paths include both bundled production and development directories.
-Development command scripts are not automatically disabled in release builds; configure production-only paths or exclude the development directory when exporting.
-
-Boolean arguments accept case-insensitive tokens from `true_tokens` and `false_tokens`.
+> [!WARNING]
+> The default paths include both the bundled production and development folders. Godeco Commands does not automatically disable development command scripts in release builds—set `command_paths` to production folders only or exclude the development folder when exporting.
 
 ## Commanders
 
-`GodecoCommander` manages optional shared named commanders:
+`GodecoCommander` holds a set of commands and its configuration. You can create a local commander or share one across scripts under an ID:
 
-- `new_global(id, config_optional) -> GodecoCommander`
-- `get_global(id) -> GodecoCommander`
-- `remove_global(id) -> Error`
+- `GodecoCommander.new_global(id, config_optional) -> GodecoCommander`
+- `GodecoCommander.get_global(id) -> GodecoCommander`
+- `GodecoCommander.remove_global(id) -> Error`
 
-The global registry starts empty. Empty, whitespace-only, and duplicate IDs fail with an error.
-Global commanders stay registered until explicitly removed or invalidated.
+The shared list starts empty; empty, whitespace-only, or duplicate IDs report an error. Shared commanders stay available until removed. For this example, save a config at `res://chat_commands.tres` and set **Input Prefix** to `/`.
 
 ```gdscript
-func _ready() -> void:
-	var config := GodecoCommandsConfig.new()
-	config.input_prefix = "/"
+const CHAT_CONFIG: GodecoCommandsConfig = preload("res://chat_commands.tres")
 
-	var chat_context: GodecoCommander = GodecoCommander.new_global(&"chat", config)
-	if chat_context == null:
-		push_error("Could not create the chat command context.")
+func _ready() -> void:
+	var chat_commander: GodecoCommander = GodecoCommander.new_global(&"chat", CHAT_CONFIG)
+	if chat_commander == null:
+		push_error("Could not create the chat commander.")
 		return
 ```
 
-Create a local commander without registering it globally:
+Create a local commander instead when only one script needs it:
 
 ```gdscript
+const CHAT_CONFIG: GodecoCommandsConfig = preload("res://chat_commands.tres")
+
 func _ready() -> void:
-	var config := GodecoCommandsConfig.new()
-	config.input_prefix = "!"
-
-	var context := GodecoCommander.new(config)
+	var commander := GodecoCommander.new(CHAT_CONFIG)
 ```
 
-The default constructor creates a standalone commander with a default `GodecoCommandsConfig`:
+Or omit the config to use fresh defaults:
 
 ```gdscript
-var context := GodecoCommander.new()
+var commander := GodecoCommander.new()
 ```
-
-Standalone commanders also discover their configured command scripts when created.
 
 Each commander provides:
 
@@ -80,45 +81,33 @@ Each commander provides:
 - `get_commands() -> Array[GodecoCommand]`
 - `register_from_directory(path) -> Error`
 
-Commands remain registered until explicitly removed. If a callback belongs to a node, remove its command in `_exit_tree()` when appropriate.
-Executing a command whose callback target has been freed returns an error.
-Removing a global commander invalidates existing commander and registry handles.
-Commanders use the supplied config resource directly, so sharing a config also shares later changes to its properties.
+Commanders use the config resource you pass directly, so sharing one config resource means all of those commanders see later property edits.
 
-`GodecoCommandCall` contains parsed arguments and the data supplied to `execute()`.
+> [!IMPORTANT]
+> If a command's function belongs to a `Node`, remove the command in `_exit_tree()` before the node leaves the scene tree. Calling a command owned by a freed node—or using a commander after `remove_global()`—returns an error.
 
-`invocation.commander` points to the standalone or named `GodecoCommander` that originated the invocation.
-`invocation.data` contains the caller-supplied data passed to `execute()`.
+## Command calls and prefixes
 
-## Prefix behavior
+Every command function receives a `GodecoCommandCall` holding the converted arguments, the originating `commander`, and the caller's `data` dictionary from `execute()`.
 
-The prefix must occur exactly at the beginning of input.
+When `input_prefix` is set, the exact prefix must appear at the start of the input:
 
-- `execute()` requires a prefix when `input_prefix` is configured and returns an error result if it is missing.
-- `is_command()` returns false when a configured prefix is absent, and true when it is present.
-- Input containing only the prefix, such as `/`, is a command error.
-- Prefix matching is exact; `//help` is not normalized to `/help`.
-- Without a prefix, empty and blank input are not commands.
+- `is_command()` returns `true` when the prefix is present and `false` otherwise.
+- `execute()` returns an error if the prefix is missing or if the input contains only the prefix (such as `"/"`).
+- Prefix matching is exact—for example, `"//help"` strips only the first `"/"` and looks up `"/help"`.
+- With an empty prefix, blank or whitespace-only input is not a command.
 
-## Command definitions
+## Command definitions and arguments
 
-`GodecoCommand` is a concrete definition. Its callback accepts a `GodecoCommandCall` and may return a `GodecoCommandResult` or `null`:
+`GodecoCommand` holds a command name, aliases, arguments, description, and command function. The function accepts one `GodecoCommandCall`, finishes its work before returning, and returns a `GodecoCommandResult` or `null`.
 
-```gdscript
-func(context: GodecoCommandCall) -> GodecoCommandResult
-```
-
-Callbacks must complete synchronously.
-Changing a registered command's name, aliases, callback, or argument names, types, optionality, variadic flags, defaults, or choices removes the command on its next lookup.
-To update those properties, remove the command before editing and register it again.
-
-Register commands inside a function or lifecycle callback, not at the top level of a script:
+Register commands inside a function such as `_ready()`:
 
 ```gdscript
 func _ready() -> void:
-	var context: GodecoCommander = GodecoCommander.new_global(&"game")
-	if context == null:
-		push_error("Could not create the game command context.")
+	var commander: GodecoCommander = GodecoCommander.new_global(&"game")
+	if commander == null:
+		push_error("Could not create the game commander.")
 		return
 
 	var echo := GodecoCommand.new(&"echo")
@@ -126,98 +115,97 @@ func _ready() -> void:
 	echo.add_argument(GodecoCommandArgument.new(&"message", GodecoCommandStringType.new()))
 	echo.set_callback(_echo)
 
-	var error: Error = context.register_command(echo)
+	var error: Error = commander.register_command(echo)
 	if error != OK:
 		push_error("Could not register echo: %s" % error_string(error))
 
-func _echo(invocation: GodecoCommandCall) -> GodecoCommandResult:
-	var message: String = String(invocation.get_arg(&"message", ""))
+func _echo(call: GodecoCommandCall) -> GodecoCommandResult:
+	var message: String = String(call.get_arg(&"message", ""))
 	return GodecoCommandResult.new(message)
 ```
 
-Removing a command is explicit:
+Remove a command when it is no longer needed:
 
 ```gdscript
 func _unregister_echo() -> void:
-	var context: GodecoCommander = GodecoCommander.get_global(&"game")
-	if context == null:
+	var commander: GodecoCommander = GodecoCommander.get_global(&"game")
+	if commander == null:
 		return
-	var error: Error = context.remove_command(&"echo")
+	var error: Error = commander.remove_command(&"echo")
 	if error != OK:
 		push_error("Could not remove echo: %s" % error_string(error))
 ```
 
-Argument setters are chainable. `set_choices()` restricts and suggests values.
-`set_suggestions()` and `set_suggestion_provider()` provide non-restricting hints.
-`GodecoCommandArgument.new(name)` defaults to string input. Pass a type converter as the second argument for typed input.
-`set_optional()` supplies the converter default unless a fallback is provided.
-`set_variadic()` collects remaining tokens and must be the final argument.
+Editing a registered command's definition in place causes the commander to drop it on the next check—to update a command, remove it and register a fresh `GodecoCommand`.
 
-An optional argument with choices needs an explicit fallback that is a valid choice, or the type default must also be allowed by `set_choices()`; otherwise execution reports an error instead of continuing with an invalid value.
+`GodecoCommandArgument.new(name)` defaults to `String` if you omit the type converter. Argument builder methods can be chained:
 
-Vector and other values containing spaces should be quoted. For example, a Vector3 argument accepts `"(1, 2, 3)"` as one token.
-Unterminated quotes produce an execution error.
+- `set_choices()` restricts accepted values and suggests them in autocomplete.
+- `set_suggestions()` and `set_suggestion_provider()` offer hints without restricting input.
+- `set_optional()` uses the converter's default unless you pass a fallback string.
+- `set_variadic()` collects all remaining words into an `Array` (must be the last argument).
 
-Built-in converters include bool, int, float, string, StringName, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, and Color.
-Custom converters extend `GodecoCommandType` and implement `parse_token()`, `get_type_name()`, and `get_default_value()`.
+> [!WARNING]
+> For an optional argument with `set_choices()`, its fallback (or converter default) must be one of the allowed choices, or execution returns an error. Wrap values containing spaces—like `Vector3` `"(1, 2, 3)"`—in quotes; unclosed quotes also return an error.
+
+Built-in converters include `bool`, `int`, `float`, `String`, `StringName`, `Vector2`, `Vector2i`, `Vector3`, `Vector3i`, `Vector4`, `Vector4i`, and `Color`. To add your own, extend `GodecoCommandType` and implement `parse_token()`, `get_type_name()`, and `get_default_value()`.
 
 ## Chat example
 
-Use `is_command()` for chat text so ordinary messages are not executed as commands:
+Using the `res://chat_commands.tres` resource created above, check `is_command()` before `execute()` so normal chat lines stay chat messages:
 
 ```gdscript
-var _chat_context: GodecoCommander
+const CHAT_CONFIG: GodecoCommandsConfig = preload("res://chat_commands.tres")
+
+var _chat_commander: GodecoCommander
 
 func _ready() -> void:
-	var config := GodecoCommandsConfig.new()
-	config.input_prefix = "/"
-
-	_chat_context = GodecoCommander.new_global(&"chat", config)
-	if _chat_context == null:
-		push_error("Could not create the chat command context.")
+	_chat_commander = GodecoCommander.new_global(&"chat", CHAT_CONFIG)
+	if _chat_commander == null:
+		push_error("Could not create the chat commander.")
 		return
 
 	var echo := GodecoCommand.new(&"echo")
 	echo.add_argument(GodecoCommandArgument.new(&"message", GodecoCommandStringType.new()))
 	echo.set_callback(_echo)
-	var error: Error = _chat_context.register_command(echo)
+	var error: Error = _chat_commander.register_command(echo)
 	if error != OK:
 		push_error("Could not register echo: %s" % error_string(error))
 
 func submit_chat(input: String) -> void:
-	if _chat_context == null:
-		push_error("Chat command context is unavailable.")
+	if _chat_commander == null:
+		push_error("Chat commander is unavailable.")
 		return
 
-	if not _chat_context.is_command(input):
+	if not _chat_commander.is_command(input):
 		send_chat_message(input)
 		return
-	var result: GodecoCommandResult = _chat_context.execute(input, { "chat_peer": get_instance_id() })
+	var result: GodecoCommandResult = _chat_commander.execute(input, { "chat_peer": get_instance_id() })
 	if not result.is_ok():
 		push_error(result.message)
 	elif result.has_message():
 		append_command_output(result)
 
-func _echo(invocation: GodecoCommandCall) -> GodecoCommandResult:
-	return GodecoCommandResult.new(String(invocation.get_arg(&"message", "")))
+func _echo(call: GodecoCommandCall) -> GodecoCommandResult:
+	return GodecoCommandResult.new(String(call.get_arg(&"message", "")))
 ```
 
-For direct invocation, use `execute()`. It always returns a `GodecoCommandResult`:
+Or run a command directly on a shared commander:
 
 ```gdscript
 func execute_chat() -> void:
-	var context: GodecoCommander = GodecoCommander.get_global(&"chat")
-	if context == null:
-		push_error("Chat context is unavailable.")
+	var commander: GodecoCommander = GodecoCommander.get_global(&"chat")
+	if commander == null:
+		push_error("Chat commander is unavailable.")
 		return
-	var result: GodecoCommandResult = context.execute("/echo Hello")
+	var result: GodecoCommandResult = commander.execute("/echo Hello")
 	if result == null:
 		push_error("Command returned no result.")
 	elif not result.is_ok():
 		push_error(result.message)
 ```
 
-## Standalone example
+## Local commander example
 
 ```gdscript
 func _ready() -> void:
@@ -225,39 +213,39 @@ func _ready() -> void:
 	config.input_prefix = "!"
 	config.command_paths = []
 
-	var context := GodecoCommander.new(config)
+	var commander := GodecoCommander.new(config)
 	var help_command := GodecoCommand.new(&"help")
-	help_command.set_callback(func(_invocation: GodecoCommandCall) -> GodecoCommandResult:
-		return GodecoCommandResult.new("Standalone commands")
-	)
-	var error: Error = context.register_command(help_command)
+	help_command.set_callback(_show_help)
+	var error: Error = commander.register_command(help_command)
 	if error != OK:
 		push_error("Could not register help: %s" % error_string(error))
 
-	var result: GodecoCommandResult = context.execute("!help")
+	var result: GodecoCommandResult = commander.execute("!help")
 	if not result.is_ok():
 		push_error(result.message)
+
+func _show_help(_call: GodecoCommandCall) -> GodecoCommandResult:
+	return GodecoCommandResult.new("Standalone commands")
 ```
 
-## Explicit directory registration
+## Folder discovery
 
-The context method:
+Call `register_from_directory()` to scan another folder after creating a commander:
 
 ```gdscript
-func register_commands(context: GodecoCommander) -> void:
-	if context == null:
-		push_error("Command context is unavailable.")
+func register_commands(commander: GodecoCommander) -> void:
+	if commander == null:
+		push_error("Commander is unavailable.")
 		return
-	var error: Error = context.register_from_directory("res://commands/production")
+	var error: Error = commander.register_from_directory("res://commands/production")
 	if error != OK:
-		push_error("Could not register command scripts: %s" % error_string(error))
+		push_warning("Could not register command scripts: %s" % error_string(error))
 ```
 
-Command scripts extend `RefCounted` and implement `get_commands(commander)`. They need no addon base class.
-The commander is supplied so scripts can inspect existing commands when needed:
+Command scripts extend `GodecoCommandProvider` and implement `get_commands(commander)`:
 
-```gdscript
-extends RefCounted
+```gdscript title="res://commands/production/hello.gd"
+extends GodecoCommandProvider
 
 func get_commands(_commander: GodecoCommander) -> Array[GodecoCommand]:
 	return [GodecoCommand.new(&"hello").set_callback(_hello)]
@@ -266,30 +254,24 @@ func _hello(_call: GodecoCommandCall) -> GodecoCommandResult:
 	return GodecoCommandResult.new("Hello!")
 ```
 
-Configured directories are discovered automatically. The commander keeps script instances alive for their callbacks.
-When exporting, include dynamically discovered command scripts in the export preset; projects that export selected resources may need an include filter such as `*.gd`.
+The commander keeps loaded script instances alive so their functions stay callable. A missing folder produces a warning and `register_from_directory()` returns `OK`; other scan failures produce warnings and return an error code. Older discovery scripts that extend `RefCounted` directly must be updated to extend `GodecoCommandProvider`. When exporting with selected resources, include your command script folders or add an include filter such as `*.gd`. Exclude development commands from release exports and verify they are unavailable in the exported game.
 
 ## Suggestions
 
-Create a required context-bound suggestor:
+Create a `GodecoCommandsSuggestor` for your commander to get fuzzy command and argument suggestions:
 
 ```gdscript
 func _ready() -> void:
-	var context: GodecoCommander = GodecoCommander.new_global(&"suggestions")
-	if context == null:
-		push_error("Could not create the suggestions context.")
+	var commander: GodecoCommander = GodecoCommander.new_global(&"suggestions")
+	if commander == null:
+		push_error("Could not create the suggestions commander.")
 		return
-	var suggestor := GodecoCommandsSuggestor.new(context)
+	var suggestor := GodecoCommandsSuggestor.new(commander)
 ```
 
-Use `suggestor.get_suggested_commands(query)` for fuzzy-matched definitions and `suggestor.get_suggestions_at(text, position, max_return)` for caret candidates.
-Suggestions are prefix-aware and observe commands registered after the suggestor is created.
-
-`get_suggestions_at()` also accepts an optional fifth `data: Dictionary`.
-Its data is delivered to dynamic suggestion providers when they receive the invocation context.
-The existing fourth argument remains available for requested replacement ranges.
-
-For an input field:
+- `get_suggested_commands(query)` finds matching command names.
+- `get_suggestions_at(text, position, max_return, replacement_range, data)` returns candidates at the caret, respects `input_prefix`, and passes `data` to dynamic suggestion functions via `GodecoCommandCall`.
+- `apply_suggestion_at(text, suggestion, position)` computes the updated text and caret column for a `LineEdit`:
 
 ```gdscript
 func apply_selection(
@@ -309,56 +291,45 @@ func apply_selection(
 	input.caret_column = edit.position
 ```
 
-## Results and help
+## Results and formats
 
-`GodecoCommandResult` contains status, message, and rendering format:
+`GodecoCommandResult` holds a `message`, `status`, `format`, and optional `data`:
 
 ```gdscript
-GodecoCommandResult.new(
-	"message",
+return GodecoCommandResult.new(
+	"Saved.",
 	GodecoCommandResult.Status.OK,
 	GodecoCommandResult.Format.PLAIN_TEXT,
 	{ "saved_id": 42 },
 )
 ```
 
-The format defaults to `GodecoCommandResult.Format.PLAIN_TEXT`. The built-in `help` command returns plain text.
-
-The optional fourth constructor argument is `data: Variant`.
-It carries structured callback data without changing the result message or format.
-
-For explicitly rich output, use `GodecoCommandResult.Format.BBCODE`:
+`Format.PLAIN_TEXT` is the default (including for the built-in `help` command). Use `Format.BBCODE` when returning styled rich text:
 
 ```gdscript
-GodecoCommandResult.new(
+return GodecoCommandResult.new(
 	"[b]Saved[/b]",
 	GodecoCommandResult.Status.OK,
 	GodecoCommandResult.Format.BBCODE,
 )
 ```
 
-The demo is UI-specific and interprets BBCode only for results marked `BBCODE`. Plain-text results are escaped before RichTextLabel display.
-Providers should not rely on implicit rich-text rendering.
+Escape plain-text results before displaying them in a BBCode-enabled `RichTextLabel`, as the included demo does.
 
 ## Debug console demo
 
-`addons/godeco_commands/demo/demo-console.tscn` is an example UI, not a required framework dependency. The demo:
+`addons/godeco_commands/demo/demo-console.tscn` is an optional sample console with a `clear` command, Up/Down history, Tab completion, and explicit `PLAIN_TEXT`/`BBCODE` handling.
 
-- Looks up its exported `context_id` (default `&"console"`) and creates it if missing.
-- Uses its optional exported `context_config` when creating a context.
-- Registers `clear` for the console.
-- Supports history navigation with Up and Down.
-- Supports Tab completion.
-- Handles result format explicitly.
+| Inspector property | Default | Purpose |
+| --- | --- | --- |
+| `context_id` | `&"console"` | Global commander ID when `global_context` is `true` |
+| `context_config` | `null` | Optional `GodecoCommandsConfig` used when creating a new commander |
+| `global_context` | `true` | Set to `false` to use a local commander instead of a shared one |
+| `input_key_name` | `&"console"` | Input Map action that toggles the console |
 
-The demo uses a global context by default; disable `global_context` for a local context.
-To share a context, create it before the demo enters the tree. An existing context takes precedence over `context_config`.
-The demo removes its own registered `clear` command when it exits.
-Define an Input Map action named `console`, or set `input_key_name` to another action, to toggle its visibility.
-If the action is missing, the demo reports a warning and can still be shown manually.
-This example uses a `GodecoCommandsConfig` resource saved at `res://godeco_commands.config.tres`:
+If a shared commander with `context_id` already exists before the demo enters the scene tree, the demo reuses it instead of `context_config`. The demo removes its `clear` command in `_exit_tree()`.
 
-```gdscript title="demo/demo-console.tscn"
+```gdscript
 const CONFIG: GodecoCommandsConfig = preload("res://godeco_commands.config.tres")
 const DEMO: PackedScene = preload("res://addons/godeco_commands/demo/demo-console.tscn")
 
@@ -368,11 +339,12 @@ func _ready() -> void:
 	add_child(demo)
 ```
 
-No convenience action API is included. UI actions and dependencies remain project-owned.
+> [!TIP]
+> Define an Input Map action named `console` (or set `input_key_name`) to toggle the demo with a key. If the action is missing, the demo logs a warning and can still be shown manually.
 
 ## Command history
 
-`GodecoCommandHistory` is independent of the console UI:
+`GodecoCommandHistory` stores submitted commands independently of any UI:
 
 ```gdscript
 func _ready() -> void:
@@ -382,42 +354,36 @@ func _ready() -> void:
 	var next: String = history.next(previous)
 ```
 
-The first `previous()` saves the current draft; `next()` restores entries and the draft.
-Blank entries are ignored, zero disables storage, and negative limits report an error.
-By default, adding a repeated command moves it to the newest position rather than retaining duplicates.
-Pass `true` for the `allow_duplicates` constructor argument, as in `GodecoCommandHistory.new(100, true)`, to retain duplicates.
+The first `previous()` call saves the current draft, and `next()` restores it after the newest entry. Blank entries are ignored, `0` disables storage, and negative limits log an error. Pass `true` as the second argument (`GodecoCommandHistory.new(100, true)`) to keep duplicate entries instead of moving them to the end.
 
-## Migration notes
+## Migrating from Godeco Console
 
-The public names are:
+| Old Godeco Console | New Godeco Commands |
+| --- | --- |
+| `addons/godeco_console` | `addons/godeco_commands` |
+| `GodecoCommandContext` / autoload manager | `GodecoCommander` and `new_global()` / `get_global()` / `remove_global()` |
+| `GodecoCommandInvocation` | `GodecoCommandCall` |
+| `submit()` | `is_command()` followed by `execute()` |
+| No-argument suggestor constructor | `GodecoCommandsSuggestor.new(commander)` |
+| Command provider base class | `GodecoCommandProvider` |
 
-- Addon path: `addons/godeco_commands`
-- Config: `GodecoCommandsConfig`
-- Callback invocation: `GodecoCommandCall`
-- Suggestor: `GodecoCommandsSuggestor`
-- Suggestion edit: `GodecoCommandSuggestionEdit`
-- History: `GodecoCommandHistory`
-- Context: `GodecoCommander`
+There is no separate convenience action API; your project controls UI actions directly.
 
-Existing Godeco Console callers should migrate explicitly; no convenience action API or legacy no-argument suggestor constructor is included.
-Replace `GodecoCommandContext` with `GodecoCommander`, and replace autoload manager calls with its static global-context methods.
-Replace `GodecoCommandInvocation` with `GodecoCommandCall`, and replace `submit()` with `is_command()` followed by `execute()`.
-Directory scripts no longer extend a provider base class.
+## Addon folder layout
 
-## Layout
-
-- `scripts/core/` — commander, registry, executor, command definitions, config, and parsing
-- `scripts/helpers/` — suggestions and history
-- `scripts/types/` — built-in argument converters and the extensible type base
-- `commands/production/` — built-in command scripts
+- `scripts/core/` — commander, registry, executor, command definitions, config, and parser
+- `scripts/helpers/` — autocomplete suggestor, suggestion edit, and command history
+- `scripts/types/` — built-in argument converters and `GodecoCommandType`
+- `commands/production/` — built-in production command scripts (`help`)
 - `commands/dev/` — optional development-only command scripts
-- `tests/` — headless probes and command script fixtures
+- `demo/` — optional sample debug console scene and script
+- `tests/` — headless probes and test fixtures
 
 ## Testing
 
-From the development project root, run:
+Run these commands from the Godot development project root (`godot/`):
 
-```powershell title="tests/run_probes.gd"
+```powershell
 godot --headless --path . --editor --quit
 godot --headless --path . --script res://addons/godeco_commands/tests/run_probes.gd
 godot --headless --path . res://addons/godeco_commands/tests/silent_callback_probe.tscn

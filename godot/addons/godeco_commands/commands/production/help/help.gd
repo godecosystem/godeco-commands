@@ -1,4 +1,4 @@
-extends RefCounted
+extends GodecoCommandProvider
 
 ## Built-in help provider for listing commands and describing one command.
 ## Example: `help` lists the registry; `help <command>` describes the selected command.

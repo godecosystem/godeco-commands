@@ -1,4 +1,4 @@
-extends RefCounted
+extends GodecoCommandProvider
 
 ## Test provider discovered recursively from a nested production folder.
 ## Example: the probe expects `nested_command` to return the text `nested`.

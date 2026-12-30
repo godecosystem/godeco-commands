@@ -21,7 +21,16 @@ func _initialize() -> void:
 	], output, true)
 	var text: String = "\n".join(output)
 	print(text)
-	if exit_code != 0 or not text.contains(SUCCESS_MARKER) or text.contains("ERROR: The InputMap action"):
+	if (
+		exit_code != 0
+		or not text.contains(SUCCESS_MARKER)
+		or not text.contains("command directory does not exist: 'res://missing-console-probe-directory'")
+		or not text.contains("command directory does not exist: 'res://missing-configured-probe-directory'")
+		or not text.contains("WARNING: Godeco Commands: command script must extend GodecoCommandProvider")
+		or not text.contains("WARNING: Godeco Commands: failed to load configured command scripts")
+		or text.contains("ERROR: Godeco Commands:")
+		or text.contains("ERROR: The InputMap action")
+	):
 		push_error("Godeco Commands probe failed (exit code %d)." % exit_code)
 		quit(1)
 		return
