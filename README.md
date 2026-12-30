@@ -1,17 +1,18 @@
 ## Godeco Commands
 
-The [Godeco Commands addon](godot/addons/godeco_commands/README.md) lets you add typed chat commands, cheat codes, and debug tools to a Godot 4.8 game without writing your own text-parsing or argument-checking code. This module contains the addon source and its Godot development project (`godot/project.godot`).
+If players or testers can type commands into your game—like `/tp 10 20`, `heal 50`, or `godmode true`—writing your own text parser, argument validation, and helpful error messages takes time away from your game. **Godeco Commands** handles all of that for **Godot 4.8** while your game stays in full control of the chat box, debug console, or HUD.
 
 > [!NOTE]
-> Godeco Commands is the new name for the Godeco Console addon.
+> Godeco Commands is the new name for the Godeco Console addon. You do not need to enable a plugin in **Project Settings** or add an autoload—copy `addons/godeco_commands` into your project and the classes are ready to use.
 
-## What the addon provides
+## Why choose Godeco Commands
 
-- **Isolated or shared commanders**: Create a local `GodecoCommander` or share one by ID with `GodecoCommander.new_global()`—no autoload required.
-- **Typed arguments and folder discovery**: Register commands in code or load them automatically from folders in `command_paths` (set `command_paths = []` to start empty, or call `register_from_directory()` later).
-- **Per-commander configuration**: Customize command prefixes, script folders, and accepted Boolean words with `GodecoCommandsConfig`. There is no project-wide setting.
-- **Autocomplete and history**: Build fuzzy suggestions with `GodecoCommandsSuggestor.new(commander)` and track submitted lines with `GodecoCommandHistory`.
+- **Isolated or shared commanders**: Keep chat commands, debug cheats, and mini-game commands separate with `GodecoCommander.new()`, or share one across scenes by ID with `GodecoCommander.new_global()`.
+- **Typed arguments and folder discovery**: Parse numbers, vectors, colors, Booleans, strings, fixed choices, or custom types. Register commands in code or load them automatically from folders in `command_paths` (such as `prod/` and `dev/`).
+- **Per-commander configuration**: Customize command prefixes (like `/`), script folders, and accepted Boolean words with `GodecoCommandsConfig`.
+- **Fuzzy autocomplete and history**: Offer command and argument suggestions with `GodecoCommandsSuggestor.new(commander)` and track submitted lines with `GodecoCommandHistory`.
 - **Structured results**: Read typed arguments and caller data from `GodecoCommandCall`, and return plain-text, BBCode, or data-backed `GodecoCommandResult` values.
+- **Sample console included**: Try or adapt `godot/addons/godeco_commands/demo/demo-console.tscn` with Up/Down history, Tab completion, and built-in `help` and `clear` commands.
 
 ## Quick examples
 
@@ -77,10 +78,6 @@ return GodecoCommandResult.new(
 
 Wrap vector values that contain spaces in quotes (such as `"(1, 2, 3)"`), avoid unclosed quotes, and ensure any optional argument with allowed choices has a default that is one of those choices.
 
-## Demo console and built-in help
-
-The sample console (`godot/addons/godeco_commands/demo/demo-console.tscn`) uses the shared ID `&"console"` by default (or a local commander with `context_config`), registers a `clear` command, supports Up/Down history and Tab completion, escapes plain text, and renders BBCode only for `Format.BBCODE` results. The built-in `help` command returns plain text.
-
 ## Public names
 
 | Role | Name or path |
@@ -94,11 +91,19 @@ The sample console (`godot/addons/godeco_commands/demo/demo-console.tscn`) uses 
 | Suggestion edit | `GodecoCommandSuggestionEdit` |
 | History | `GodecoCommandHistory` |
 
-See the [addon README](godot/addons/godeco_commands/README.md) for full configuration details, examples, result formats, migration notes, and folder layout.
+## Documentation
+
+Read the full guides on the [Godecosystem documentation site](https://godecosystem.github.io/godecosystem/docs/commands), or browse them in this repository:
+
+- [Introduction](docs/getting-started/introduction.md) — why Godeco Commands exists and a complete first example.
+- [Quick Start](docs/getting-started/installation.md) — install the addon and configure your first commander.
+- [Packaged addon README](godot/addons/godeco_commands/README.md) — full configuration details, examples, result formats, and migration notes.
 
 ## Testing
 
-With Godot 4.8 on `PATH`, run these commands from the `modules/godeco-commands` folder to import the project and run all headless probes:
+This repository contains the addon source in `godot/addons/godeco_commands` and its Godot 4.8 development project in `godot/project.godot`.
+
+With Godot 4.8 on `PATH`, run these commands from the repository root to import the project and run all headless probes:
 
 ```powershell
 godot --headless --path godot --editor --quit
@@ -113,3 +118,7 @@ godot --headless --path godot res://addons/godeco_commands/tests/suggestion_sele
 ## Releases
 
 Run **Prepare release** manually on `main` to test the addon and create a draft release, then review and publish the draft on GitHub. The first release is `v1.0.0`, and later releases follow Conventional Commits (defaulting to a patch release). The workflow injects the version into the packaged plugin without modifying source files. Resolve any existing drafts or conflicting tags before running it again.
+
+## Part of Godecosystem
+
+Godeco Commands is part of the [Godecosystem](https://github.com/godecosystem) suite of Godot 4.8 addons: [Commands](https://github.com/godecosystem/godeco-commands), [Git Version](https://github.com/godecosystem/godeco-git-version), [Router](https://github.com/godecosystem/godeco-router), [Settings](https://github.com/godecosystem/godeco-settings), and [UI](https://github.com/godecosystem/godeco-ui).
