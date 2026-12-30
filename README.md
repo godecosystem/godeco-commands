@@ -121,3 +121,10 @@ godot --headless --path godot --script res://addons/godeco_commands/tests/multi_
 godot --headless --path godot res://addons/godeco_commands/tests/silent_callback_probe.tscn
 godot --headless --path godot res://addons/godeco_commands/tests/suggestion_selection_probe.tscn
 ```
+
+## Releases
+
+Run **Prepare release** manually on `main` to test and create a draft release; review and publish it on GitHub.
+The first release is `v1.0.0`; later versions follow Conventional Commits, with other changes defaulting to a patch.
+The packaged plugin is stamped with the release version without changing the source.
+Resolve existing drafts or conflicting tags before preparing another release.
