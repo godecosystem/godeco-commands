@@ -12,7 +12,7 @@ If players or testers can type commands into your game—like `/tp 10 20`, `heal
 - **Per-commander configuration**: Customize command prefixes (like `/`), script folders, and accepted Boolean words with `GodecoCommandsConfig`.
 - **Fuzzy autocomplete and history**: Offer command and argument suggestions with `GodecoCommandsSuggestor.new(commander)` and track submitted lines with `GodecoCommandHistory`.
 - **Structured results**: Read typed arguments and caller data from `GodecoCommandCall`, and return plain-text, BBCode, or data-backed `GodecoCommandResult` values.
-- **Sample console included**: Try or adapt `godot/addons/godeco_commands/demo/demo-console.tscn` with Up/Down history, Tab completion, and built-in `help` and `clear` commands.
+- **Console and chat examples included**: Try or adapt the scenes in `godot/addons/godeco_commands/examples/`, with Up/Down history, Tab completion, and built-in `help` and `clear` commands.
 
 ## Quick examples
 

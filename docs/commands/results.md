@@ -57,7 +57,7 @@ return GodecoCommandResult.new(
 ```
 
 > [!IMPORTANT]
-> Godeco Commands does not render or sanitize result text for you. If you display results in a `RichTextLabel` with BBCode enabled, escape `[` characters for `Format.PLAIN_TEXT` results and render raw BBCode only for `Format.BBCODE` results—just like the included demo console does.
+> Godeco Commands does not render or sanitize result text for you. If you display results in a `RichTextLabel` with BBCode enabled, escape `[` characters for `Format.PLAIN_TEXT` results and render raw BBCode only for `Format.BBCODE` results—just like the included console example does.
 
 ## Return extra data
 

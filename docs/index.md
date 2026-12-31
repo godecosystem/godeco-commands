@@ -26,6 +26,7 @@ New to the addon? Read the [Introduction](./getting-started/introduction.md) fir
 | [Sharing Commanders](./integration/sharing.md) | Share one commander across scenes by ID without an autoload |
 | [Autocomplete](./integration/autocomplete.md) | Show fuzzy-matched suggestions and replace text at the caret |
 | [Command History](./integration/history.md) | Cycle through previous commands with Up and Down |
-| [Examples](./integration/examples.md) | Connect commands to chat and try the demo console |
+| [Chat Example](./examples/chat.md) | Try a chat box that runs slash commands |
+| [Console Example](./examples/console.md) | Try a drop-down developer console |
 | [Configuration](./advanced/configuration.md) | Customize prefixes, script folders, and Boolean words per commander |
 | [Custom Argument Types](./advanced/custom-types.md) | Build your own argument converters for game-specific values |

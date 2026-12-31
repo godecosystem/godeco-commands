@@ -11,7 +11,7 @@ Instead of creating an autoload, register a shared commander under a `StringName
 
 ## Create or reuse a commander
 
-When more than one scene might load first, check `get_global()` before calling `new_global()`—the same pattern used by the included demo console:
+When more than one scene might load first, check `get_global()` before calling `new_global()`—the same pattern used by the included console example:
 
 ```gdscript title="console_ui.gd"
 extends Control

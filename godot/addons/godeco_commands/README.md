@@ -314,11 +314,19 @@ return GodecoCommandResult.new(
 )
 ```
 
-Escape plain-text results before displaying them in a BBCode-enabled `RichTextLabel`, as the included demo does.
+Escape plain-text results before displaying them in a BBCode-enabled `RichTextLabel`, as the included console does.
 
-## Debug console demo
+## Console and chat examples
 
-`addons/godeco_commands/demo/demo-console.tscn` is an optional sample console with a `clear` command, Up/Down history, Tab completion, and explicit `PLAIN_TEXT`/`BBCODE` handling.
+`addons/godeco_commands/examples/` has two sample UIs you can copy or instance. Run `console/console_example.tscn` or `chat/chat_example.tscn` to try them.
+
+| Scene | What it is |
+| --- | --- |
+| `console/console.tscn` | Developer console with its own dark styling |
+| `console/console_unstyled.tscn` | The same console using your project's theme |
+| `chat/chat.tscn` | Chat box that runs `/` commands, using your project's theme |
+
+Both consoles have a `clear` command, Up/Down history, Tab completion, and explicit `PLAIN_TEXT`/`BBCODE` handling.
 
 | Inspector property | Default | Purpose |
 | --- | --- | --- |
@@ -326,21 +334,22 @@ Escape plain-text results before displaying them in a BBCode-enabled `RichTextLa
 | `context_config` | `null` | Optional `GodecoCommandsConfig` used when creating a new commander |
 | `global_context` | `true` | Set to `false` to use a local commander instead of a shared one |
 | `input_key_name` | `&"console"` | Input Map action that toggles the console |
+| `error_color` | Light red | Text color for failed commands |
 
-If a shared commander with `context_id` already exists before the demo enters the scene tree, the demo reuses it instead of `context_config`. The demo removes its `clear` command in `_exit_tree()`.
+If a shared commander with `context_id` already exists before the console enters the scene tree, the console reuses it instead of `context_config`. The console removes its `clear` command in `_exit_tree()`.
 
 ```gdscript
 const CONFIG: GodecoCommandsConfig = preload("res://godeco_commands.config.tres")
-const DEMO: PackedScene = preload("res://addons/godeco_commands/demo/demo-console.tscn")
+const CONSOLE: PackedScene = preload("res://addons/godeco_commands/examples/console/console.tscn")
 
 func _ready() -> void:
-	var demo: Node = DEMO.instantiate()
-	demo.set("context_config", CONFIG)
-	add_child(demo)
+	var console: Node = CONSOLE.instantiate()
+	console.set("context_config", CONFIG)
+	add_child(console)
 ```
 
 > [!TIP]
-> Define an Input Map action named `console` (or set `input_key_name`) to toggle the demo with a key. If the action is missing, the demo logs a warning and can still be shown manually.
+> Define an Input Map action named `console` (or set `input_key_name`) to toggle the console with a key. If the action is missing, the console logs a warning and can still be shown with `toggle()`.
 
 ## Command history
 

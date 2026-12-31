@@ -9,7 +9,7 @@ When testing a game or chatting, typing the same command over and over gets frus
 
 ## Connect Up and Down to a LineEdit
 
-Create one `GodecoCommandHistory` per input box. Record each submitted line with `add()`, and handle `KEY_UP` and `KEY_DOWN` inside the `LineEdit`'s `gui_input` signal—just like the included demo console:
+Create one `GodecoCommandHistory` per input box. Record each submitted line with `add()`, and handle `KEY_UP` and `KEY_DOWN` inside the `LineEdit`'s `gui_input` signal—just like the included console example:
 
 ```gdscript title="console_history.gd"
 extends Control

@@ -7,11 +7,13 @@ description: Show fuzzy-matched command suggestions and replace text at the care
 
 Players and testers should not have to memorize every command name or argument choice. `GodecoCommandsSuggestor` reads your commander's registered commands, aliases, choices, and dynamic suggestion providers to return fuzzy-matched hints at the player's caret—and safely replaces just the active word when they pick one.
 
+The built-in `help` command suggests registered command names and aliases as you type its argument, such as `help pa`.
+
 ## Show suggestions while typing
 
 Create a `GodecoCommandsSuggestor` for your commander, then call `get_suggestions_at(text, caret_column, max_return)` whenever the text or caret moves.
 
-This script shows a list of clickable suggestion buttons below a `LineEdit` and completes the top match when the player presses `Tab`, following the same pattern as the included demo console:
+This script shows a list of clickable suggestion buttons below a `LineEdit` and completes the top match when the player presses `Tab`, following the same pattern as the included console example:
 
 ```gdscript title="console_autocomplete.gd"
 extends Control
