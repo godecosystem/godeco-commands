@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://byhxlv4w8y3e7"]
 
-[ext_resource type="Script" uid="uid://deqbeu1uc6vpu" path="res://addons/godeco_commands/demo/demo-console.gd" id="1"]
+[ext_resource type="Script" uid="uid://deqbeu1uc6vpu" path="res://addons/godeco_commands/examples/console/console.gd" id="1"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_drrcy"]
 bg_color = Color(0.09411765, 0.09411765, 0.105882354, 1)
@@ -44,7 +44,7 @@ bg_color = Color(0.15294118, 0.15294118, 0.16470589, 1)
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_srjjl"]
 bg_color = Color(0.15294118, 0.15294118, 0.16470589, 1)
 
-[node name="DemoConsole" type="PanelContainer" unique_id=602808323]
+[node name="Console" type="PanelContainer" unique_id=602808323]
 anchors_preset = 10
 anchor_right = 1.0
 offset_bottom = 255.0
@@ -147,6 +147,7 @@ alignment = 0
 unique_name_in_owner = true
 custom_minimum_size = Vector2(32, 32)
 layout_mode = 2
+focus_mode = 0
 theme_override_styles/normal = SubResource("StyleBoxEmpty_nd6ho")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_srjjl")
 theme_override_styles/hover = SubResource("StyleBoxFlat_srjjl")

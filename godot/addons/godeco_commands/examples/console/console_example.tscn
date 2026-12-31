@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/godeco_commands/examples/console/console_example.gd" id="1"]
+[ext_resource type="PackedScene" path="res://addons/godeco_commands/examples/console/console_unstyled.tscn" id="2"]
+
+[node name="ConsoleExample" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Button" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = -48.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 0
+text = "Click me or press '`'"
+
+[node name="Console" parent="." instance=ExtResource("2")]
+layout_mode = 1
+offset_bottom = 220.0
+global_context = false

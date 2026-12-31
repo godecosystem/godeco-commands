@@ -7,7 +7,7 @@ extends Node
 const CUSTOM_CONFIG_PATH: String = "res://addons/godeco_commands/tests/fixtures/custom.config.tres"
 
 ## Built-in help provider script used to test direct provider registration.
-const HELP_PROVIDER_PATH: String = "res://addons/godeco_commands/commands/production/help/help.gd"
+const HELP_PROVIDER_PATH: String = "res://addons/godeco_commands/commands/production/help.gd"
 
 ## Provider folder registered directly by the directory-registration probe.
 const PRODUCTION_COMMAND_PATH: String = "res://addons/godeco_commands/tests/fixtures/production"
@@ -319,7 +319,7 @@ func _ready() -> void:
 
 ## Exercises the example scene's input signals and output.
 func _check_demo_console() -> void:
-	var scene: PackedScene = load("res://addons/godeco_commands/demo/demo-console.tscn") as PackedScene
+	var scene: PackedScene = load("res://addons/godeco_commands/examples/console/console.tscn") as PackedScene
 	if scene == null:
 		_check(false, "demo console scene loads")
 		return

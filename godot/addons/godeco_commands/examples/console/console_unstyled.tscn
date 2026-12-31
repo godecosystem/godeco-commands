@@ -1,0 +1,88 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://deqbeu1uc6vpu" path="res://addons/godeco_commands/examples/console/console.gd" id="1"]
+
+[node name="Console" type="PanelContainer"]
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 255.0
+grow_horizontal = 2
+script = ExtResource("1")
+error_color = Color(0.9, 0.28, 0.3, 1)
+
+[node name="VBoxContainer" type="VBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="ScrollContainer" type="ScrollContainer" parent="VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+scroll_hint_mode = 1
+
+[node name="MarginContainer" type="MarginContainer" parent="VBoxContainer/ScrollContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="OutputLines" type="VBoxContainer" parent="VBoxContainer/ScrollContainer/MarginContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="EditPanelContainer" type="PanelContainer" parent="VBoxContainer"]
+layout_mode = 2
+
+[node name="HBoxContainer" type="HBoxContainer" parent="VBoxContainer/EditPanelContainer"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBoxContainer/EditPanelContainer/HBoxContainer"]
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+text = ">"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="LineEdit" type="LineEdit" parent="VBoxContainer/EditPanelContainer/HBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Enter Command"
+keep_editing_on_text_submit = true
+
+[node name="SuggestionsPanel" type="ScrollContainer" parent="VBoxContainer/EditPanelContainer/HBoxContainer/LineEdit"]
+unique_name_in_owner = true
+custom_maximum_size = Vector2(256, 256)
+layout_mode = 1
+offset_top = 32.0
+offset_right = 116.0
+offset_bottom = 73.0
+horizontal_scroll_mode = 5
+vertical_scroll_mode = 5
+
+[node name="MarginContainer" type="MarginContainer" parent="VBoxContainer/EditPanelContainer/HBoxContainer/LineEdit/SuggestionsPanel"]
+layout_mode = 2
+
+[node name="SuggestionsVBox" type="VBoxContainer" parent="VBoxContainer/EditPanelContainer/HBoxContainer/LineEdit/SuggestionsPanel/MarginContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 0
+theme_override_constants/separation = 0
+
+[node name="SuggestionButton" type="Button" parent="VBoxContainer/EditPanelContainer/HBoxContainer/LineEdit/SuggestionsPanel/MarginContainer/SuggestionsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Suggestion 1"
+alignment = 0
+
+[node name="ClearButton" type="Button" parent="VBoxContainer/EditPanelContainer/HBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+focus_mode = 0
+text = "x"

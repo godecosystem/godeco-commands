@@ -13,6 +13,7 @@ extends PanelContainer
 @export var context_config: GodecoCommandsConfig
 @export var global_context: bool = true
 @export var input_key_name: StringName = &"console"
+@export var error_color: Color = Color("#ff8080")
 
 var suggestor: GodecoCommandsSuggestor
 var _context: GodecoCommander
@@ -50,7 +51,7 @@ func _ready() -> void:
 	_input_line.text_submitted.connect(_on_text_submitted)
 	_input_line.text_changed.connect(_on_text_changed)
 	_input_line.gui_input.connect(_on_input_line_gui_input)
-	_clear_button.pressed.connect(_clear_input)
+	_clear_button.pressed.connect(_on_clear_pressed)
 	var output_bar: VScrollBar = _output_scroll.get_v_scroll_bar()
 	output_bar.changed.connect(_scroll_to_bottom)
 	output_bar.value_changed.connect(_on_output_scroll_value_changed)
@@ -58,9 +59,17 @@ func _ready() -> void:
 
 func _input(event: InputEvent) -> void:
 	if InputMap.has_action(input_key_name) and event.is_action_pressed(input_key_name):
-		visible = !visible
-		if visible:
-			_input_line.call_deferred("grab_focus")
+		toggle()
+		# Keeps the key from also being typed into the input line.
+		get_viewport().set_input_as_handled()
+
+
+## Shows or hides the console.
+func toggle() -> void:
+	visible = not visible
+	if visible:
+		# edit() also focuses; grab_focus() alone would not let the player type.
+		_input_line.edit.call_deferred()
 
 
 func _exit_tree() -> void:
@@ -170,6 +179,11 @@ func _on_suggestion_pressed(suggestion: String) -> void:
 		_suggestion_panel.hide()
 
 
+func _on_clear_pressed() -> void:
+	_clear_input()
+	_input_line.edit.call_deferred()
+
+
 func _clear_input() -> void:
 	_input_line.clear()
 	_update_cursor_position()
@@ -200,7 +214,7 @@ func _append_line(bbcode: String, is_error: bool = false) -> void:
 	label.selection_enabled = true
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if is_error:
-		label.add_theme_color_override("default_color", Color("#ff8080"))
+		label.add_theme_color_override("default_color", error_color)
 	_output_lines.add_child(label)
 	label.text = bbcode
 
