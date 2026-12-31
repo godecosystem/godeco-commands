@@ -27,7 +27,7 @@ func _ready() -> void:
 	var error_command := GodecoCommand.new(&"probe_error").set_callback(_error_callback)
 	_check(error_command.execute(GodecoCommandCall.new()) == _error_result, "explicit error result is preserved")
 
-	var scene: PackedScene = load("res://addons/godeco_commands/demo/demo-console.tscn") as PackedScene
+	var scene: PackedScene = load("res://addons/godeco_commands/examples/console/console.tscn") as PackedScene
 	var demo: PanelContainer = scene.instantiate() as PanelContainer
 	demo.set("context_id", &"default")
 	add_child(demo)

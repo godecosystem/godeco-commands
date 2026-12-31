@@ -105,7 +105,7 @@ func _run() -> void:
 	var recreated: GodecoCommander = GodecoCommander.new_global(&"default", config)
 	check(recreated != null and recreated != default_context, "invalidated id can be reused")
 	check(GodecoCommander.remove_global(&"default") == OK, "recreated global cleanup")
-	var scene: PackedScene = load("res://addons/godeco_commands/demo/demo-console.tscn")
+	var scene: PackedScene = load("res://addons/godeco_commands/examples/console/console.tscn")
 	var demo: Node = scene.instantiate()
 	demo.set("context_id", &"demo_probe")
 	demo.set("context_config", resource_config)

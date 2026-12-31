@@ -84,6 +84,25 @@ func _initialize() -> void:
 	config.input_prefix = "!"
 	_check(suggestor.apply_suggestion_at("::", "paint", 2) == null, "changed prefix rejects stale selection")
 
+	var help_path: String = "res://addons/godeco_commands/commands/production/help.gd"
+	var help_provider: GodecoCommandProvider = (load(help_path) as GDScript).new()
+	_check(context.register_command(help_provider.get_commands(context)[0]) == OK, "register help")
+	_check(other.register_command(help_provider.get_commands(other)[0]) == OK, "register isolated help")
+	candidates = suggestor.get_suggestions_at("!help pa", 8)
+	_check(candidates.has("paint") and not candidates.has("other"), "help suggests matching commands in its registry")
+	edit = suggestor.apply_suggestion_at("!help pa", "paint", 8)
+	_check(edit != null and edit.text == "!help paint", "help suggestion completes its argument")
+	candidates = other_suggestor.get_suggestions_at("help ", 5)
+	_check(candidates.has("other") and candidates.has("?") and not candidates.has("toggle"), "help suggests names and aliases from its own registry")
+	var late_command: GodecoCommand = GodecoCommand.new(&"late")
+	late_command.set_callback(_callback)
+	_check(other.register_command(late_command) == OK, "register command after help")
+	_check(other_suggestor.get_suggestions_at("help la", 7).has("late"), "help suggestions include new commands")
+	_check(other.remove_command(&"late") == OK, "remove command after help")
+	_check(not other_suggestor.get_suggestions_at("help la", 7).has("late"), "help suggestions exclude removed commands")
+	var unknown: GodecoCommandResult = other.execute("help missing")
+	_check(not unknown.is_ok() and unknown.message.contains("Unknown command"), "unknown help arguments retain their error")
+
 	if _failures.is_empty():
 		print("GODECO_CONTEXT_SUGGESTOR_PROBE_PASSED")
 		quit(0)

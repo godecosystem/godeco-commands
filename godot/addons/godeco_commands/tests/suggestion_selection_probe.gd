@@ -50,7 +50,7 @@ func _ready() -> void:
 		"position is a character offset and later lines are preserved",
 	)
 
-	var scene: PackedScene = load("res://addons/godeco_commands/demo/demo-console.tscn") as PackedScene
+	var scene: PackedScene = load("res://addons/godeco_commands/examples/console/console.tscn") as PackedScene
 	var demo: PanelContainer = scene.instantiate() as PanelContainer
 	demo.set("context_id", &"default")
 	add_child(demo)

@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="GodecoCommandsConfig" format=3]
+
+[ext_resource type="Script" path="res://addons/godeco_commands/scripts/core/commands_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+input_prefix = "/"
