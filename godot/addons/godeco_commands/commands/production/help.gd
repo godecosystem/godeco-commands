@@ -9,6 +9,7 @@ func get_commands(_commander: GodecoCommander) -> Array[GodecoCommand]:
 		&"command", GodecoCommandStringNameType.new(),
 	)\
 	.set_description("Command to describe.")\
+	.set_suggestion_provider(_suggest_commands)\
 	.set_optional()
 
 	var command: GodecoCommand = GodecoCommand.new(&"help")\
@@ -18,6 +19,14 @@ func get_commands(_commander: GodecoCommander) -> Array[GodecoCommand]:
 	.set_callback(_run_help)
 
 	return [command]
+
+
+## Suggests command names and aliases from the active commander.
+func _suggest_commands(context: GodecoCommandCall) -> PackedStringArray:
+	if context.commander == null or context.commander.get_registry() == null:
+		push_error("Help suggestions require a valid commander.")
+		return []
+	return context.commander.get_registry().get_suggested_names("")
 
 
 ## Lists commands or returns details for the requested command.
